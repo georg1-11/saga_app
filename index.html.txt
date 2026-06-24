@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Северные Саги — TMA</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0e18;--card:#111827;--border:#1e2d48;
+  --text:#e4d9c5;--dim:#a9b8d2;--gold:#d4af37;
+  --accent:#d4af37;--red:#c23030;--green:#3a8;
+}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+
+/* ---- TOP BAR ---- */
+.top-bar{
+  background:linear-gradient(180deg,#111827 0%,#0d1220 100%);
+  border-bottom:1px solid var(--border);
+  padding:8px 12px;display:flex;align-items:center;gap:10px;
+  flex-shrink:0;min-height:56px;z-index:100;
+}
+.top-bar .avatar{
+  width:40px;height:40px;border-radius:50%;
+  border:2px solid var(--gold);display:grid;place-items:center;
+  font-size:20px;background:#1a2236;flex-shrink:0;
+}
+.top-bar .info{flex:1;min-width:0}
+.top-bar .name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-bar .sub{font-size:11px;color:var(--dim)}
+.res-row{display:flex;gap:8px;font-size:12px;font-weight:600;flex-shrink:0}
+.res-row span{display:flex;align-items:center;gap:2px}
+
+/* ---- EQUIP STRIP ---- */
+.equip-strip{
+  background:#0d1220;border-bottom:1px solid var(--border);
+  padding:6px 8px;flex-shrink:0;overflow-x:auto;
+  display:flex;gap:4px;
+}
+.equip-strip::-webkit-scrollbar{display:none}
+#equip-grid{display:flex;gap:4px;flex-wrap:nowrap}
+.slot{
+  background:#141b28;border:1px solid #1e2d48;border-radius:8px;
+  padding:5px 8px;display:flex;align-items:center;gap:6px;
+  min-width:120px;cursor:pointer;transition:border-color .2s;
+  flex-shrink:0;
+}
+.slot:hover{border-color:#33506a}
+.slot.filled{border-color:#33506a}
+.slot img{width:28px;height:28px;border-radius:5px;flex-shrink:0}
+.slot .iname{font-size:11px;font-weight:700;white-space:nowrap}
+.slot .ilvl{font-size:10px;color:var(--gold)}
+.slot .small{font-size:9px;color:var(--dim)}
+
+/* ---- SET BONUS ---- */
+#set-bonus-box{
+  background:#0d1220;border-bottom:1px solid var(--border);
+  padding:5px 10px;font-size:11px;color:var(--dim);
+  flex-shrink:0;overflow-x:auto;white-space:nowrap;
+}
+.set-pill{
+  display:inline-flex;align-items:center;gap:3px;
+  border:1px solid #33405a;border-radius:10px;
+  padding:1px 7px;margin:0 2px;font-size:10px;
+}
+.set-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+
+/* ---- MATERIALS ---- */
+#materials-box{
+  background:#0d1220;border-bottom:1px solid var(--border);
+  padding:4px 10px;font-size:11px;color:var(--dim);flex-shrink:0;
+}
+
+/* ---- TABS (TMA top) ---- */
+.tma-tabs{
+  display:flex;gap:0;background:#0d1220;
+  border-bottom:1px solid var(--border);flex-shrink:0;
+  overflow-x:auto;
+}
+.tma-tabs::-webkit-scrollbar{display:none}
+.tma-tab{
+  padding:7px 13px;font-size:11px;font-weight:600;
+  color:var(--dim);cursor:pointer;white-space:nowrap;
+  border-bottom:2px solid transparent;transition:.2s;
+}
+.tma-tab.active{color:var(--gold);border-color:var(--gold)}
+.tma-tab:hover{color:#fff}
+
+/* ---- MAIN VIEW ---- */
+#main-view{
+  flex:1;overflow-y:auto;padding:8px;
+  -webkit-overflow-scrolling:touch;
+}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.card h3{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 14px;font-size:14px;font-weight:700;
+  border-bottom:1px solid var(--border);
+}
+.card .body{padding:12px 14px}
+.tag{font-size:10px;background:#1e2d48;color:var(--gold);padding:2px 8px;border-radius:6px}
+
+/* ---- PAPER ---- */
+.paper{
+  background:#0d1420;border:1px solid #1e2d48;border-radius:8px;
+  padding:8px 12px;font-size:12px;color:var(--dim);line-height:1.5;
+}
+
+/* ---- COLS ---- */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.cols{grid-template-columns:1fr}}
+
+/* ---- LIST ---- */
+.list{display:flex;flex-direction:column;gap:4px}
+.item-row{
+  display:flex;align-items:center;gap:8px;
+  background:#0d1420;border:1px solid #1a2540;border-radius:8px;
+  padding:7px 10px;
+}
+.item-row .grow{flex:1;min-width:0}
+.item-row .name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-row .meta{font-size:10px;color:var(--dim)}
+
+/* ---- BUTTONS ---- */
+.btn{
+  background:linear-gradient(135deg,#1e2d48,#253550);
+  color:var(--text);border:1px solid #33506a;
+  padding:7px 16px;border-radius:8px;font-size:12px;
+  font-weight:600;cursor:pointer;transition:.15s;
+  font-family:inherit;
+}
+.btn:hover{filter:brightness(1.15)}
+.btn:active{transform:scale(.96)}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#a67c00);color:#0a0e18;border-color:#b8962e}
+.btn.red{background:linear-gradient(135deg,#8b2020,#c23030);color:#fff;border-color:#a02828}
+.btn.sm{padding:5px 12px;font-size:11px}
+.btn.xs{padding:3px 8px;font-size:10px;border-radius:5px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.label{font-size:11px;color:var(--dim);font-weight:700;margin-bottom:4px;margin-top:8px;text-transform:uppercase;letter-spacing:.5px}
+.note{font-size:11px;color:var(--dim);line-height:1.5}
+.sep{border:none;border-top:1px solid #1a2540;margin:10px 0}
+
+/* ---- TABLE ---- */
+table{width:100%;font-size:11px;border-collapse:collapse}
+th{text-align:left;color:var(--dim);font-weight:600;padding:4px 6px;border-bottom:1px solid #1a2540}
+td{padding:4px 6px;border-bottom:1px solid #0d1520}
+
+/* ---- TABS INNER ---- */
+.tabs{display:flex;gap:0;margin-bottom:8px}
+.tab{
+  padding:6px 14px;font-size:11px;font-weight:600;color:var(--dim);
+  cursor:pointer;border-bottom:2px solid transparent;transition:.2s;
+}
+.tab.active{color:var(--gold);border-color:var(--gold)}
+
+/* ---- AFFIXES ---- */
+.affix{
+  display:inline-block;font-size:9px;font-weight:700;
+  padding:1px 5px;border-radius:4px;margin:1px 2px;
+}
+.affix.pvp{background:#3a1a2a;color:#f39caf}
+.affix.pve{background:#1a2a1e;color:#7ce8b6}
+.affix.pet{background:#2a2a1a;color:#e8d87c}
+.affix.debuff{background:#2a1a2a;color:#c89cf3}
+
+/* ---- RARITY ---- */
+.rarity-iron{color:#8899aa}
+.rarity-forged{color:#7cb5e8}
+.rarity-runic{color:#6fcf8a}
+.rarity-saga{color:#d88cf3}
+.rarity-sovereign{color:#f0c040}
+
+/* ---- GEAR CATALOG ---- */
+.filter-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.filter-row select{
+  background:#0d121d;color:var(--text);border:1px solid #33405a;
+  border-radius:5px;padding:3px 6px;font-size:10px;font-family:inherit;
+}
+.gear-catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+.gear-mini{
+  background:#0d1420;border:1px solid #1a2540;border-radius:8px;
+  padding:8px;font-size:11px;
+}
+
+/* ---- SHOP GRID ---- */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.shop-card{
+  background:#0d1420;border:1px solid #1a2540;border-radius:10px;
+  padding:12px;position:relative;
+}
+
+/* ---- PACK CARDS ---- */
+.pack-card{
+  background:#0d1420;border:1px solid #1a2540;border-radius:10px;
+  padding:14px;position:relative;
+}
+.pack-card.featured{border-color:var(--gold);box-shadow:0 0 16px #d4af3722}
+.pack-card h4{font-size:14px;margin-bottom:4px}
+.pack-price{font-size:16px;font-weight:800;color:var(--gold)}
+.pack-old{font-size:12px;color:#666;text-decoration:line-through;margin-left:6px}
+.pack-list{font-size:11px;color:var(--dim);margin:6px 0 8px;line-height:1.5}
+.ribbon{
+  position:absolute;top:8px;right:8px;background:var(--red);
+  color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;
+}
+
+/* ---- PET CARDS ---- */
+.pet-card{
+  display:flex;gap:10px;background:#0d1420;
+  border:1px solid #1a2540;border-radius:10px;padding:10px;
+  margin-bottom:6px;
+}
+.pet-card h4{font-size:13px;margin-bottom:2px}
+.pet-tag{font-size:9px;background:#1a2540;color:var(--gold);padding:1px 6px;border-radius:4px;margin-left:4px}
+
+/* ---- RANK TABLE ---- */
+.rank-table tr:nth-child(even){background:#0d1520}
+.rank-badge{
+  display:inline-block;font-size:10px;font-weight:700;
+  padding:1px 6px;border-radius:4px;background:#1a2540;
+}
+.rank-1{color:#8899aa}.rank-2{color:#98b8cc}.rank-3{color:#7cb5e8}
+.rank-4{color:#6fcf8a}.rank-5{color:#e8d87c}.rank-6{color:#d88cf3}
+.rank-7{color:#f0c040}.rank-8{color:#ff5a7a}
+
+/* ---- PROGRESS ---- */
+.progress-mini{height:4px;background:#1a2540;border-radius:2px;overflow:hidden}
+.progress-mini div{height:100%;background:linear-gradient(90deg,var(--gold),#f0d060);border-radius:2px;transition:width .3s}
+
+/* ---- INV GRID ---- */
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.inv-card{
+  background:#0d1420;border:1px solid #1a2540;border-radius:8px;
+  padding:8px;font-size:11px;
+}
+.inv-actions{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
+.bulk-bar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+
+/* ---- LOC BANNER ---- */
+.loc-banner{
+  height:64px;border-radius:8px;margin-bottom:10px;
+  background:#141b28;font-size:32px;display:grid;place-items:center;
+}
+
+/* ---- MOE TOGGLE ---- */
+.moe-row{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim)}
+.moe-row input[type=checkbox]{accent-color:var(--gold)}
+
+/* ---- BOTTOM NAV ---- */
+.nav{
+  display:flex;background:#0d1220;
+  border-top:1px solid var(--border);flex-shrink:0;
+  overflow-x:auto;z-index:100;
+}
+.nav::-webkit-scrollbar{display:none}
+.navbtn{
+  flex:1;min-width:56px;padding:6px 4px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:9px;color:var(--dim);cursor:pointer;
+  background:none;border:none;font-family:inherit;
+  transition:.15s;
+}
+.navbtn:hover{color:#fff}
+.navbtn.active{color:var(--gold)}
+.navbtn span{font-size:9px}
+
+/* ---- OWNER PANEL ---- */
+.ow-inp{
+  background:#0d121d;color:var(--text);border:1px solid #33405a;
+  border-radius:5px;padding:3px 6px;font-size:12px;font-family:inherit;
+}
+.ow-inp:focus{border-color:var(--gold);outline:none}
+
+/* ---- MODAL ---- */
+.modal-overlay{
+  position:fixed;inset:0;background:#000a;z-index:9990;
+  display:grid;place-items:center;
+}
+.modal-box{
+  background:#151c2c;border:1px solid #33405a;border-radius:12px;
+  padding:18px 22px;max-width:380px;width:90%;color:var(--text);
+}
+
+/* ---- TOAST ---- */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ---- WELCOME ---- */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 4px 24px #d4af3744}50%{box-shadow:0 4px 40px #d4af3788}}
+
+/* ---- RESPONSIVE ---- */
+@media(max-width:380px){
+  .top-bar{padding:6px 8px;gap:6px}
+  .top-bar .avatar{width:34px;height:34px;font-size:17px}
+  .res-row{font-size:10px;gap:5px}
+  .slot{min-width:100px;padding:4px 6px}
+  .cols{gap:8px}
+  .card .body{padding:8px 10px}
+}
+</style>
+</head>
+<body>
+
+<!-- ========== WELCOME SCREEN ========== -->
+<div id="welcome-screen" style="position:fixed;inset:0;z-index:99999;background:#080c14;display:grid;place-items:center">
+  <div style="text-align:center;max-width:420px;padding:20px">
+    <svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:400px;margin-bottom:18px;filter:drop-shadow(0 0 32px #d4af3744)">
+      <defs>
+        <radialGradient id="glow" cx="50%" cy="45%" r="50%">
+          <stop offset="0%" stop-color="#d4af37" stop-opacity=".25"/>
+          <stop offset="100%" stop-color="#080c14" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0a1628"/>
+          <stop offset="60%" stop-color="#111b2e"/>
+          <stop offset="100%" stop-color="#1a2a44"/>
+        </linearGradient>
+        <linearGradient id="goldG" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f0d060"/>
+          <stop offset="50%" stop-color="#d4af37"/>
+          <stop offset="100%" stop-color="#a67c00"/>
+        </linearGradient>
+        <linearGradient id="shield-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2a3a5a"/>
+          <stop offset="100%" stop-color="#141e33"/>
+        </linearGradient>
+      </defs>
+      <rect width="400" height="320" rx="16" fill="url(#sky)"/>
+      <rect width="400" height="320" rx="16" fill="url(#glow)"/>
+      <g fill="#fff" opacity=".6">
+        <circle cx="45" cy="28" r="1.2"/><circle cx="120" cy="15" r="0.8"/>
+        <circle cx="210" cy="22" r="1"/><circle cx="310" cy="35" r="1.3"/>
+        <circle cx="350" cy="18" r=".7"/><circle cx="80" cy="55" r=".9"/>
+        <circle cx="270" cy="48" r="1.1"/><circle cx="160" cy="42" r=".6"/>
+        <circle cx="370" cy="60" r=".8"/><circle cx="30" cy="70" r=".7"/>
+      </g>
+      <path d="M0 80 Q100 40 200 75 T400 60 L400 100 Q300 70 200 95 T0 110Z" fill="#3a8a6a" opacity=".12"/>
+      <path d="M0 90 Q150 55 250 85 T400 70 L400 110 Q250 80 150 100 T0 120Z" fill="#4ab88a" opacity=".08"/>
+      <polygon points="0,220 60,140 120,190 180,120 240,175 300,105 360,160 400,130 400,220" fill="#111825" stroke="#1e2d48" stroke-width="1"/>
+      <polygon points="0,220 40,170 100,200 160,155 220,195 280,145 340,185 400,160 400,220" fill="#0d1520" stroke="#192440" stroke-width=".5"/>
+      <rect y="220" width="400" height="100" fill="#0b1520"/>
+      <path d="M0 235 Q50 230 100 237 T200 233 T300 238 T400 232 L400 250 Q350 245 300 250 T200 247 T100 252 T0 248Z" fill="#122035" opacity=".7"/>
+      <g transform="translate(140,225)">
+        <path d="M-50,20 Q-55,10 -40,0 L80,0 Q95,10 90,20 Z" fill="#5a3a1a" stroke="#8a6a30" stroke-width="1.5"/>
+        <line x1="25" y1="-60" x2="25" y2="5" stroke="#6a4a1a" stroke-width="3"/>
+        <path d="M25,-55 L65,-20 L25,-10 Z" fill="#c23030" stroke="#8b2020" stroke-width="1" opacity=".85"/>
+        <path d="M-50,20 Q-60,15 -58,5 Q-55,-5 -48,-10 Q-42,-15 -38,-12 Q-42,-5 -45,0" fill="#8a6a30" stroke="#d4af37" stroke-width="1"/>
+        <circle cx="-48" cy="-8" r="1.5" fill="#d4af37"/>
+        <g stroke="#5a4a2a" stroke-width="1.2" opacity=".6">
+          <line x1="-20" y1="20" x2="-28" y2="38"/>
+          <line x1="0" y1="20" x2="-8" y2="38"/>
+          <line x1="20" y1="20" x2="12" y2="38"/>
+          <line x1="40" y1="20" x2="32" y2="38"/>
+          <line x1="60" y1="20" x2="52" y2="38"/>
+        </g>
+        <circle cx="-15" cy="15" r="5" fill="#c23030" stroke="#d4af37" stroke-width=".8"/>
+        <circle cx="5" cy="15" r="5" fill="#2a5a9a" stroke="#d4af37" stroke-width=".8"/>
+        <circle cx="25" cy="15" r="5" fill="#c23030" stroke="#d4af37" stroke-width=".8"/>
+        <circle cx="45" cy="15" r="5" fill="#2a5a9a" stroke="#d4af37" stroke-width=".8"/>
+        <circle cx="65" cy="15" r="5" fill="#c23030" stroke="#d4af37" stroke-width=".8"/>
+      </g>
+      <g transform="translate(200,95)">
+        <path d="M0,-45 L35,-30 L30,15 L0,40 L-30,15 L-35,-30 Z" fill="url(#shield-fill)" stroke="url(#goldG)" stroke-width="2.5"/>
+        <g stroke="#d4af37" stroke-width="1.8" fill="none" opacity=".9">
+          <polygon points="0,-20 -12,5 12,5"/>
+          <polygon points="-8,-10 -16,12 4,0"/>
+          <polygon points="8,-10 16,12 -4,0"/>
+        </g>
+        <text x="0" y="32" text-anchor="middle" fill="#d4af37" font-size="7" font-family="serif" opacity=".7">ᚠᚢᚦᚨᚱᚲ</text>
+      </g>
+      <text x="200" y="305" text-anchor="middle" fill="#d4af37" font-size="10" font-family="serif" opacity=".35" letter-spacing="8">ᛗᛁᛞᚷᚨᚱᛞ</text>
+      <ellipse cx="200" cy="265" rx="40" ry="3" fill="#d4af37" opacity=".06"/>
+    </svg>
+    <div style="color:#d4af37;font-size:28px;font-weight:900;letter-spacing:2px;text-shadow:0 0 24px #d4af3755;margin-bottom:6px;font-family:Georgia,serif">⚔️ СЕВЕРНЫЕ САГИ ⚔️</div>
+    <div style="color:#a9b8d2;font-size:15px;line-height:1.5;margin-bottom:16px">
+      Рагнарёк близко, воин.<br>Боги смотрят. Мидгард ждёт.<br>
+      <span style="color:#e4d9c5">Собери хирд. Закали клинок. Стань Конунгом.</span>
+    </div>
+    <button id="welcome-enter-btn" style="
+      background:linear-gradient(135deg,#d4af37,#a67c00);color:#0a0e18;border:none;
+      padding:14px 48px;font-size:17px;font-weight:800;border-radius:10px;cursor:pointer;
+      letter-spacing:1px;text-transform:uppercase;
+      box-shadow:0 4px 24px #d4af3744,inset 0 1px 0 #f0d06066;
+      font-family:inherit;animation:pulseGlow 2s infinite;
+    ">⚔ ВОЙТИ В МИДГАРД ⚔</button>
+    <div style="color:#445577;font-size:11px;margin-top:14px;letter-spacing:1px">СЕВЕРНЫЕ САГИ • TMA v1.0</div>
+  </div>
+</div>
+
+<!-- ========== TOP BAR ========== -->
+<div class="top-bar">
+  <div class="avatar" id="top-avatar">🛡️</div>
+  <div class="info">
+    <div class="name" id="top-name">Воин</div>
+    <div class="sub" id="top-sub">Ур.1 • 0 мощи</div>
+  </div>
+  <div class="res-row">
+    <span id="top-silver">🪙 0</span>
+    <span id="top-gold">💰 0</span>
+    <span id="top-stones">⛏️ 0</span>
+  </div>
+  <div class="moe-row"><label><input type="checkbox" id="moe-toggle"> Моэ</label></div>
+</div>
+
+<!-- ========== EQUIP STRIP ========== -->
+<div class="equip-strip"><div id="equip-grid"></div></div>
+<div id="set-bonus-box"></div>
+<div id="materials-box"></div>
+
+<!-- ========== TMA TABS ========== -->
+<div class="tma-tabs">
+  <div class="tma-tab active" data-tma="pvp_hub">⚔️ PvP</div>
+  <div class="tma-tab" data-tma="ting">🏛️ Тинг</div>
+  <div class="tma-tab" data-tma="arena_kings">👑 Арена</div>
+  <div class="tma-tab" data-tma="raid_pvp">🏴 Набег</div>
+  <div class="tma-tab" data-tma="pve_hub">🌲 PvE</div>
+  <div class="tma-tab" data-tma="nifl">❄️ Нифль</div>
+  <div class="tma-tab" data-tma="utgard">🔥 Утгард</div>
+  <div class="tma-tab" data-tma="gear">🎒 Арсенал</div>
+  <div class="tma-tab" data-tma="forge">⚒️ Кузня</div>
+  <div class="tma-tab" data-tma="pets">🐺 Питомцы</div>
+  <div class="tma-tab" data-tma="clan">⚔️ Хирд</div>
+  <div class="tma-tab" data-tma="odinshop">🛒 Лавка</div>
+  <div class="tma-tab" data-tma="training">🏋️ Двор</div>
+  <div class="tma-tab" data-tma="hero">🎒 Рюкзак</div>
+  <div class="tma-tab" data-tma="quests">📜 Задания</div>
+  <div class="tma-tab" data-tma="owner">👑 Owner</div>
+</div>
+
+<!-- ========== MAIN VIEW ========== -->
+<div id="main-view"></div>
+
+<!-- ========== BOTTOM NAV ========== -->
+<nav class="nav">
+  <button class="navbtn active" data-view="pvp_hub">⚔️<span>PvP</span></button>
+  <button class="navbtn" data-view="pve_hub">🌲<span>PvE</span></button>
+  <button class="navbtn" data-view="gear">🛡️<span>Шмот</span></button>
+  <button class="navbtn" data-view="forge">⚒️<span>Кузня</span></button>
+  <button class="navbtn" data-view="pets">🐺<span>Петы</span></button>
+  <button class="navbtn" data-view="clan">⚔️<span>Хирд</span></button>
+  <button class="navbtn" data-view="odinshop">🛒<span>Лавка</span></button>
+  <button class="navbtn" data-view="hero">🎒<span>Мешок</span></button>
+  <button class="navbtn" data-view="owner">👑<span>Owner</span></button>
+</nav>
+
+<script>
+/* =====================================================================
+   СЕВЕРНЫЕ САГИ — ПОЛНЫЙ ИГРОВОЙ КОД
+   ===================================================================== */
+
+const tg = window.Telegram?.WebApp;
+if(tg){ try{ tg.ready(); tg.expand(); tg.setHeaderColor('#0a0e18'); tg.setBackgroundColor('#0a0e18'); }catch(e){} }
+
+/* ---- WELCOME ---- */
+document.getElementById('welcome-enter-btn').onclick=function(){
+  const ws=document.getElementById('welcome-screen');
+  ws.style.transition='opacity .5s'; ws.style.opacity='0';
+  setTimeout(()=>ws.remove(),550);
+  if(tg){ try{ tg.HapticFeedback.impactOccurred('heavy'); }catch(e){} }
+};
+
+/* ===================== CONSTANTS ===================== */
+const SLOTS=[
+  {id:'helm',name:'Шлем',icon:'🪖'},{id:'chest',name:'Нагрудник',icon:'🛡️'},
+  {id:'legs',name:'Поножи',icon:'🦿'},{id:'boots',name:'Сапоги',icon:'🥾'},
+  {id:'gloves',name:'Перчатки',icon:'🧤'},{id:'weapon',name:'Оружие',icon:'⚔️'},
+  {id:'shield',name:'Щит',icon:'🛡️'},{id:'amulet',name:'Амулет',icon:'📿'},
+];
+
+const TIERS=[
+  {t:1,name:'T1 Железо',mult:1},{t:2,name:'T2 Сталь',mult:1.4},
+  {t:3,name:'T3 Рун.сталь',mult:2},{t:4,name:'T4 Драконий',mult:2.8},
+  {t:5,name:'T5 Саговый',mult:3.8},{t:6,name:'T6 Ярловый',mult:5.2},
+];
+
+const RARITIES=[
+  {key:'iron',name:'Железный',mult:1,color:'#8899aa'},
+  {key:'forged',name:'Кованый',mult:1.25,color:'#7cb5e8'},
+  {key:'runic',name:'Рунический',mult:1.6,color:'#6fcf8a'},
+  {key:'saga',name:'Саговый',mult:2.1,color:'#d88cf3'},
+  {key:'sovereign',name:'Державный',mult:2.9,color:'#f0c040',donor:false},
+];
+
+const GEAR_SETS=[
+  {id:'wolf',name:'Волчья стая',emoji:'🐺',color:'#7a8a9a',bonus:{dmg:.03,crit:1},pvp:0,pve:.02},
+  {id:'bear',name:'Медвежья шкура',emoji:'🐻',color:'#8a6a4a',bonus:{armor:5,hp:.04},pvp:0,pve:.03},
+  {id:'raven',name:'Вороны Одина',emoji:'🐦‍⬛',color:'#4a5a7a',bonus:{xp:.05,drop:.03},pvp:.01,pve:.02},
+  {id:'serpent',name:'Змеи Локи',emoji:'🐍',color:'#5a8a5a',bonus:{pvpDmg:.05,debuff:.02},pvp:.05,pve:0},
+  {id:'flame',name:'Пламя Сурта',emoji:'🔥',color:'#c44a1a',bonus:{dmg:.06,crit:2},pvp:.04,pve:.01},
+  {id:'ice',name:'Лёд Нифля',emoji:'❄️',color:'#4a8aaa',bonus:{armor:8,hp:.06},pvp:.01,pve:.05},
+  {id:'thunder',name:'Гром Тора',emoji:'⚡',color:'#c8a82a',bonus:{dmg:.08,crit:3},pvp:.03,pve:.03},
+  {id:'aesir',name:'Наследие Асов',emoji:'🔱',color:'#d4af37',bonus:{dmg:.12,crit:4,armor:10,hp:.08},pvp:.06,pve:.06,donor:true},
+];
+
+const AFFIX_POOL=[
+  {type:'pvp',name:'Ярость',txt:'PvP +урон',stat:{pvpDmg:.04}},
+  {type:'pvp',name:'Натиск',txt:'PvP +крит',stat:{pvpCrit:2}},
+  {type:'pve',name:'Охотник',txt:'PvE +урон',stat:{pveDmg:.05}},
+  {type:'pve',name:'Стойкость',txt:'PvE +броня',stat:{pveArmor:6}},
+  {type:'pet',name:'Друг зверей',txt:'Пет +бонус',stat:{petBonus:.03}},
+  {type:'debuff',name:'Ослаб',txt:'Враг -урон',stat:{debuff:.03}},
+];
+
+const MATERIALS=[
+  {id:'iron',name:'Железо',icon:'⛓️'},
+  {id:'runic',name:'Рун.сталь',icon:'🪨'},
+  {id:'saga',name:'Сага-камень',icon:'📜'},
+  {id:'mythril',name:'Мифрил',icon:'✨'},
+];
+
+const ITEM_ICONS_BASE={helm:'🪖',chest:'🛡️',legs:'🦿',boots:'🥾',gloves:'🧤',weapon:'⚔️',shield:'🛡️',amulet:'📿'};
+
+const LOC_BANNERS={
+  pvp_hub:'⚔️',ting:'🏛️',arena_kings:'👑',raid_pvp:'🏴',
+  pve_hub:'🌲',nifl:'❄️',utgard:'🔥',gear:'🎒',
+  forge:'⚒️',pets:'🐺',clan:'⚔️',odinshop:'🛒',
+  training:'🏋️',hero:'🎒',quests:'📜',owner:'👑',
+};
+
+const PETS=[
+  {id:'fenrir',name:'Фенрир',emoji:'🐺',desc:'Волк Локи. Урон и крит.',maxLv:25,
+   base:{dmg:.02,crit:0.5},perLv:{dmg:.008,crit:0.2},shop:{silver:250000,rub:599}},
+  {id:'huginn',name:'Хугинн',emoji:'🐦‍⬛',desc:'Ворон мысли. Золото и дроп.',maxLv:25,
+   base:{goldPerDay:5,drop:.02},perLv:{goldPerDay:2,drop:.008},shop:{silver:250000,rub:499}},
+  {id:'muninn',name:'Мунинн',emoji:'🐦',desc:'Ворон памяти. XP и дроп.',maxLv:25,
+   base:{xp:.03,drop:.015},perLv:{xp:.012,drop:.006},shop:{silver:180000,rub:399}},
+  {id:'sleipnir',name:'Слейпнир',emoji:'🐴',desc:'Конь Одина. Скорость и HP.',maxLv:25,
+   base:{hp:.03,armor:2},perLv:{hp:.012,armor:1.2},shop:{silver:300000,rub:699}},
+  {id:'nidhogg',name:'Нидхёгг',emoji:'🐉',desc:'Дракон корней. Макс урон.',maxLv:25,
+   base:{dmg:.04,crit:1},perLv:{dmg:.015,crit:0.4},shop:{silver:400000,rub:999}},
+];
+
+const CLAN_RANKS=[
+  {id:'thrall',name:'Тралл',emoji:'👤',auto:true,contrib:0,bonus:{}},
+  {id:'karl',name:'Карл',emoji:'🧑‍🌾',auto:true,contrib:50,bonus:{dmg:.01}},
+  {id:'dreng',name:'Дренг',emoji:'⚔️',auto:true,contrib:200,bonus:{dmg:.02,crit:1}},
+  {id:'hirdman',name:'Хирдман',emoji:'🛡️',auto:true,contrib:500,bonus:{dmg:.03,crit:1,armor:3}},
+  {id:'hersir',name:'Херсир',emoji:'🗡️',auto:true,contrib:1200,bonus:{dmg:.05,crit:2,armor:5}},
+  {id:'stallari',name:'Сталлари',emoji:'⭐',officer:true,auto:false,contrib:2500,bonus:{dmg:.07,crit:3,armor:8}},
+  {id:'lendrman',name:'Лендрман',emoji:'👑',vice:true,auto:false,contrib:4000,bonus:{dmg:.10,crit:4,armor:12}},
+  {id:'jarl',name:'Ярл',emoji:'🔱',leader:true,auto:false,contrib:7000,bonus:{dmg:.15,crit:5,armor:18}},
+];
+
+const PACKS=[
+  {id:'starter',name:'Стартовый набор',rub:149,old:299,featured:false,
+   text:'500💰 + 5000🪙 + 10⛏️ + T3 сет Волка',
+   gives:{gold:500,silver:5000,mat:{iron:20},gear:[{set:'wolf',tier:3,count:4}]}},
+  {id:'warrior',name:'Путь воина',rub:499,old:799,featured:false,
+   text:'1500💰 + 15000🪙 + Хугинн ур.5 + T4 сет',
+   gives:{gold:1500,silver:15000,pet:{id:'huginn',lv:5},gear:[{set:'thunder',tier:4,count:4,rarity:'runic'}]}},
+  {id:'vip30',name:'VIP 30 дней',rub:299,featured:false,
+   text:'+30% XP, +20% дроп, +15% серебро на 30 дней',
+   gives:{vip:30,gold:200}},
+  {id:'mythril_pack',name:'Мифрил-пак',rub:999,old:1499,featured:true,
+   text:'20✨ мифрил + 3000💰 + 50000🪙 + Фенрир ур.10',
+   gives:{gold:3000,silver:50000,mythril:20,pet:{id:'fenrir',lv:10}}},
+  {id:'aesir_legacy',name:'Наследие Асов',rub:9990,featured:true,donor:true,
+   text:'🔱 ИМБА: полный T6 Державный сет Асов +5 ★3 + Нидхёгг 25 + VIP навсегда + 50000💰 + донор-статус',
+   gives:{gold:50000,silver:500000,gearFullAesir:true,pet:{id:'nidhogg',lv:25},vip:3650,sovereign:true,mythril:50}},
+];
+
+/* ===================== STATE ===================== */
+const DEFAULT_STATE={
+  name:'Воин',lvl:1,xp:0,silver:500,gold:50,forgeStones:10,
+  equip:{},inventory:[],bagMax:120,
+  materials:{iron:15,runic:3,saga:0,mythril:0},
+  train:{str:0,agi:0,int:0,vit:0,ins:0},
+  petsOwned:{},activePet:null,
+  clan:{name:'Стальной Хирд',rankId:'hirdman',contrib:0},
+  ting:{rating:1000,wins:0,fightsToday:0},
+  arenaKings:{entries:0,wins:0,titleUntil:0},
+  packsBought:[],quests_done:[],clanTasksDone:[],
+  moeMode:false,isDonor:false,vipUntil:0,
+  runeShards:0,
+};
+
+let state;
+try{ state = JSON.parse(localStorage.getItem('vgame'))||{...DEFAULT_STATE}; }
+catch(e){ state = {...DEFAULT_STATE}; }
+// merge missing keys
+for(const k in DEFAULT_STATE){ if(!(k in state)) state[k]=typeof DEFAULT_STATE[k]==='object'&&!Array.isArray(DEFAULT_STATE[k])?{...DEFAULT_STATE[k]}:DEFAULT_STATE[k]; }
+if(!state.materials) state.materials={};
+if(!state.train) state.train={};
+if(!state.ting) state.ting={rating:1000,wins:0,fightsToday:0};
+if(!state.arenaKings) state.arenaKings={entries:0,wins:0,titleUntil:0};
+if(!state.clan) state.clan={name:'Стальной Хирд',rankId:'hirdman',contrib:0};
+
+function save(){ try{ localStorage.setItem('vgame',JSON.stringify(state)); }catch(e){} }
+
+/* ===================== GEAR ITEM FACTORY ===================== */
+function makeGearItem(setId, slotId, tier, rarity, enhance, mythril, forcedAffixes){
+  const set = GEAR_SETS.find(s=>s.id===setId)||GEAR_SETS[0];
+  const slot = SLOTS.find(s=>s.id===slotId)||SLOTS[0];
+  const t = TIERS.find(x=>x.t===tier)||TIERS[0];
+  const r = RARITIES.find(x=>x.key===rarity)||RARITIES[0];
+  const basePow = 10 * t.mult * r.mult;
+  const affCount = r.mult>=2?2:r.mult>=1.5?1:Math.random()<0.3?1:0;
+  const affixes = forcedAffixes || [];
+  if(!forcedAffixes){
+    const pool=[...AFFIX_POOL];
+    for(let i=0;i<affCount;i++){
+      const a=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+      if(a) affixes.push(a);
+    }
+  }
+  return {
+    setId:set.id,setName:set.name,setEmoji:set.emoji,setColor:set.color,
+    slot:slot.id,slotName:slot.name,
+    tier:t.t,tierName:t.name,
+    rarity:r.key,rarityName:r.name,
+    enhance:enhance||0,mythril:Math.min(5,mythril||0),
+    basePow,affixes,
+    name:`${set.emoji} ${set.name} • ${slot.name}`,
+    fingerprint:`${set.id}|${slot.id}|${t.t}|${r.key}`,
+  };
+}
+
+function gearScore(it,mode){
+  let sc = it.basePow * (1 + (it.enhance||0)*0.08 + (it.mythril||0)*0.15);
+  if(mode==='pvp'){
+    const set=GEAR_SETS.find(s=>s.id===it.setId);
+    sc *= 1+(set?.pvp||0);
+    (it.affixes||[]).forEach(a=>{ if(a.type==='pvp') sc*=1.08; });
+  } else if(mode==='pve'){
+    const set=GEAR_SETS.find(s=>s.id===it.setId);
+    sc *= 1+(set?.pve||0);
+    (it.affixes||[]).forEach(a=>{ if(a.type==='pve') sc*=1.08; });
+  }
+  return Math.round(sc);
+}
+
+/* ===================== STATS ===================== */
+function statTotal(mode){
+  let str=5+state.lvl*2+(state.train.str||0);
+  let agi=5+state.lvl*1.5+(state.train.agi||0);
+  let int_=3+state.lvl+(state.train.int||0);
+  let vit=4+state.lvl*1.8+(state.train.vit||0);
+  let ins=3+state.lvl*0.8+(state.train.ins||0);
+  let gearPow=0;
+  for(const s of SLOTS){
+    const it=state.equip[s.id]; if(!it) continue;
+    const sc=gearScore(it,mode);
+    gearPow+=sc;
+    str+=sc*0.12; agi+=sc*0.08; vit+=sc*0.1;
+  }
+  // pet
+  const pet=state.activePet&&state.petsOwned[state.activePet]?PETS.find(p=>p.id===state.activePet):null;
+  let petMult={dmg:0,crit:0,armor:0,hp:0,xp:0,drop:0,goldPerDay:0};
+  if(pet){
+    const lv=state.petsOwned[pet.id];
+    for(const k of Object.keys(pet.base)){
+      petMult[k]=(pet.base[k]||0)+(pet.perLv[k]||0)*(lv-1);
+    }
+  }
+  return {str,agi,int:int_,vit,ins,gearPow,petMult};
+}
+
+function derived(st,mode){
+  const dmgBase = st.str*1.2 + st.agi*0.6 + st.gearPow*0.5;
+  let dmgMult = 1 + (st.petMult.dmg||0);
+  let crit = 5 + st.ins*0.3 + (st.petMult.crit||0);
+  let armor = 2 + st.vit*0.4 + (st.petMult.armor||0);
+  let hp = 100 + st.vit*8;
+  hp *= 1+(st.petMult.hp||0);
+  let pvpBonus=0, pveBonus=0;
+  // set bonuses
+  const counts=getSetCounts(state.equip);
+  const bonuses=getSetBonuses(counts,state.equip);
+  bonuses.forEach(b=>{
+    if(b.bonus.dmg) dmgMult+=b.bonus.dmg;
+    if(b.bonus.crit) crit+=b.bonus.crit;
+    if(b.bonus.armor) armor+=b.bonus.armor;
+    if(b.bonus.hp) hp*=1+b.bonus.hp;
+    if(b.pvp) pvpBonus+=b.pvp;
+    if(b.pve) pveBonus+=b.pve;
+  });
+  // clan
+  const crb=clanRankBonus();
+  if(crb.dmg) dmgMult+=crb.dmg;
+  if(crb.crit) crit+=crb.crit;
+  if(crb.armor) armor+=crb.armor;
+  // affixes
+  for(const s of SLOTS){
+    const it=state.equip[s.id]; if(!it) continue;
+    (it.affixes||[]).forEach(a=>{
+      if(a.stat){
+        if(a.stat.pvpDmg && mode==='pvp') pvpBonus+=a.stat.pvpDmg;
+        if(a.stat.pvpCrit && mode==='pvp') crit+=a.stat.pvpCrit;
+        if(a.stat.pveDmg && mode==='pve') pveBonus+=a.stat.pveDmg;
+        if(a.stat.pveArmor && mode==='pve') armor+=a.stat.pveArmor;
+      }
+    });
+  }
+  if(mode==='pvp') dmgMult+=pvpBonus;
+  if(mode==='pve') dmgMult+=pveBonus;
+  const dmg = Math.round(dmgBase * dmgMult);
+  return {dmg,crit:Math.round(crit*10)/10,armor:Math.round(armor),hp:Math.round(hp),pvpBonus,pveBonus};
+}
+
+function power(mode){
+  return derived(statTotal(mode),mode).dmg;
+}
+
+/* ===================== SET LOGIC ===================== */
+function getSetCounts(equip){
+  const c={};
+  for(const s of SLOTS){ const it=equip[s.id]; if(it) c[it.setId]=(c[it.setId]||0)+1; }
+  return c;
+}
+function getSetBonuses(counts){
+  const out=[];
+  GEAR_SETS.forEach(set=>{
+    const c=counts[set.id]||0;
+    if(c>=2) out.push({set:set.name,text:`2шт: +${Math.round(set.bonus.dmg*50||0)}% урон`,bonus:{dmg:(set.bonus.dmg||0)*0.5},pvp:(set.pvp||0)*0.3,pve:(set.pve||0)*0.3});
+    if(c>=4) out.push({set:set.name,text:`4шт: полный бонус`,bonus:set.bonus,pvp:set.pvp||0,pve:set.pve||0});
+    if(c>=6) out.push({set:set.name,text:`6шт: ×1.5 бонус`,bonus:{dmg:(set.bonus.dmg||0)*0.5,crit:(set.bonus.crit||0)*0.5,armor:(set.bonus.armor||0)*0.5,hp:(set.bonus.hp||0)*0.5},pvp:(set.pvp||0)*0.5,pve:(set.pve||0)*0.5});
+    if(c>=8) out.push({set:set.name,text:`8шт: ИМБА ×2`,bonus:{dmg:(set.bonus.dmg||0),crit:(set.bonus.crit||0),armor:(set.bonus.armor||0),hp:(set.bonus.hp||0)},pvp:(set.pvp||0),pve:(set.pve||0),imba:true});
+  });
+  return out;
+}
+
+/* ===================== CLAN ===================== */
+function getClanRank(id){ return CLAN_RANKS.find(r=>r.id===id)||CLAN_RANKS[0]; }
+function getClanRankIndex(id){ const i=CLAN_RANKS.findIndex(r=>r.id===id); return i>=0?i:0; }
+function clanRankBonus(){ return getClanRank(state.clan.rankId).bonus; }
+function addClanContrib(n){ state.clan.contrib=(state.clan.contrib||0)+n; checkClanAutoPromotion(); save(); }
+function checkClanAutoPromotion(){
+  const contrib=state.clan.contrib||0;
+  for(let i=CLAN_RANKS.length-1;i>=0;i--){
+    const r=CLAN_RANKS[i];
+    if(r.auto && contrib>=r.contrib){
+      if(getClanRankIndex(state.clan.rankId)<i) state.clan.rankId=r.id;
+      break;
+    }
+  }
+}
+function petTrainCost(petId,curLv){ return Math.round(800*Math.pow(1.22,curLv)); }
+
+/* ===================== RENDER TOP ===================== */
+function renderTop(){
+  const tgUser = tg?.initDataUnsafe?.user;
+  const n = tgUser?.first_name || state.name;
+  state.name = n;
+  document.getElementById('top-name').textContent = n;
+  const pw = power();
+  document.getElementById('top-sub').textContent = `Ур.${state.lvl} • ${pw.toLocaleString('ru-RU')} мощи`;
+  document.getElementById('top-silver').textContent = '🪙 '+state.silver.toLocaleString('ru-RU');
+  document.getElementById('top-gold').textContent = '💰 '+state.gold.toLocaleString('ru-RU');
+  document.getElementById('top-stones').textContent = '⛏️ '+state.forgeStones;
+  const ngc = document.getElementById('top-bag');
+  if(ngc) ngc.textContent = state.bagMax;
+  renderEquip();
+  renderMaterials();
+  save();
+}
+
+function renderMaterials(){
+  const box=document.getElementById('materials-box'); if(!box) return;
+  box.innerHTML = MATERIALS.map(m=>`${m.icon} ${m.name}: <b>${state.materials[m.id]||0}</b>`).join(' • ');
+}
+
+function rarityClass(k){ return 'rarity-'+k; }
+
+function renderEquip(){
+  const grid=document.getElementById('equip-grid'); if(!grid) return;
+  grid.innerHTML = SLOTS.map(s=>{
+    const it=state.equip[s.id];
+    if(!it) return `<div class="slot" data-slot="${s.id}"><div style="font-size:20px;opacity:.38">${s.icon}</div><div><div style="font-size:11px">${s.name}</div><div class="small">пусто</div></div></div>`;
+    const stars = '★'.repeat(it.mythril||0);
+    return `<div class="slot filled" data-slot="${s.id}" style="border-left:3px solid ${it.setColor||'#445577'}">
+      <div style="font-size:20px">${it.setEmoji||s.icon}</div>
+      <div>
+        <div class="iname ${rarityClass(it.rarity)}">${it.setEmoji||''} ${it.setName.split(' ')[0]}</div>
+        <div class="ilvl">${it.tierName} +${it.enhance||0}${stars?' '+stars:''}</div>
+        <div class="small">${s.name} • ${it.rarityName}</div>
+      </div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.slot').forEach(el=>{
+    el.onclick=()=>{
+      const slot=el.dataset.slot; const it=state.equip[slot];
+      if(it){ if(state.inventory.length>=state.bagMax){toast('Рюкзак полон');return;} state.inventory.push(it); delete state.equip[slot]; toast('Снято'); renderTop(); renderView(currentView); }
+    };
+  });
+  const sb=document.getElementById('set-bonus-box');
+  if(sb){
+    const counts=getSetCounts(state.equip);
+    const bonuses=getSetBonuses(counts);
+    let html='<b>Сеты:</b> ';
+    GEAR_SETS.forEach(set=>{
+      const c=counts[set.id]||0;
+      html+=`<span class="set-pill" style="border-color:${set.color}55"><span class="set-dot" style="background:${set.color}"></span>${set.emoji} ${c}/8</span>`;
+    });
+    if(bonuses.length){
+      html+='<div style="margin-top:6px">';
+      bonuses.forEach(b=> html+=`<div style="${b.imba?'color:#ff5a7a;font-weight:700':''}">▸ ${b.set}: ${b.text}</div>`);
+      html+='</div>';
+    }
+    sb.innerHTML=html;
+  }
+}
+
+/* ===================== NAV ===================== */
+let currentView='pvp_hub';
+function switchView(v){
+  currentView=v;
+  document.querySelectorAll('.navbtn').forEach(x=>{ x.classList.toggle('active', x.dataset.view===v); });
+  document.querySelectorAll('.tma-tab').forEach(x=>{ x.classList.toggle('active', x.dataset.tma===v); });
+  renderView(v);
+  if(tg){ try{ tg.HapticFeedback.selectionChanged(); }catch(e){} }
+}
+document.querySelectorAll('.navbtn').forEach(b=>{ b.onclick=()=>switchView(b.dataset.view); });
+document.querySelectorAll('.tma-tab').forEach(b=>{ b.onclick=()=>switchView(b.dataset.tma); });
+
+document.getElementById('moe-toggle').addEventListener('change', e=>{
+  state.moeMode = e.target.checked; renderTop(); save();
+});
+if(state.moeMode) document.getElementById('moe-toggle').checked = true;
+
+function viewWrap(title, inner, locKey, rightExtra=''){
+  const banner = LOC_BANNERS[locKey] ? `<div class="loc-banner">${LOC_BANNERS[locKey]}</div>` : '';
+  return `<div class="card"><h3><span>${title}</span><span>${rightExtra}</span></h3><div class="body">${banner}${inner}</div></div>`;
+}
+
+/* ===================== ALL VIEWS ===================== */
+function renderView(v){
+  const mv=document.getElementById('main-view');
+
+  if(v==='pvp_hub'){
+    mv.innerHTML = viewWrap('Круг Щитов — PvP', `
+      <div class="paper" style="margin-bottom:9px">Аффиксы <span class="affix pvp">PvP</span> активны только здесь.</div>
+      <div class="cols">
+        <div><div class="label">Соперники</div><div class="list" id="pvp-list"></div></div>
+        <div>
+          <table><tr><th>Источник</th><th>Бонус</th></tr>
+            <tr><td>Аффикс PvP</td><td id="pvp-aff">—</td></tr>
+            <tr><td>Сет PvP</td><td id="pvp-set">—</td></tr>
+            <tr><td>Клан-ранг</td><td id="pvp-clan">—</td></tr>
+            <tr><td><b>Итого урон</b></td><td><b id="pvp-total">—</b></td></tr>
+          </table>
+          <div class="row" style="margin-top:9px">
+            <button class="btn gold" id="fast-pvp">⚡ Быстрый бой</button>
+            <button class="btn" id="auto5">5 автобоёв</button>
+          </div>
+        </div>
+      </div>
+    `,'pvp_hub');
+    const enemies=[
+      {name:'Ульф Кровавый',lvl:Math.max(1,state.lvl-1),p:Math.round(power('pvp')*0.91)},
+      {name:'Скегги Ворон',lvl:state.lvl,p:Math.round(power('pvp')*1.03)},
+      {name:'Ингрид Сталь',lvl:state.lvl+1,p:Math.round(power('pvp')*1.18)},
+      {name:'Бьёрн Лёд',lvl:state.lvl+2,p:Math.round(power('pvp')*1.34)},
+    ];
+    document.getElementById('pvp-list').innerHTML = enemies.map((e,i)=>`
+      <div class="item-row"><div class="grow"><div class="name">${e.name}</div><div class="meta">Ур ${e.lvl} • ${e.p} мощи</div></div>
+      <button class="btn sm" data-e="${i}">Бой</button></div>`).join('');
+    document.querySelectorAll('#pvp-list button').forEach((b,i)=>b.onclick=()=>startBattle(enemies[i],'pvp'));
+    document.getElementById('fast-pvp').onclick=()=>startBattle(enemies[1],'pvp');
+    document.getElementById('auto5').onclick=()=>{ for(let i=0;i<5;i++) setTimeout(()=>startBattle(enemies[i%3],'pvp',true), i*820); };
+    const d = derived(statTotal('pvp'),'pvp');
+    document.getElementById('pvp-aff').textContent = Math.round(d.pvpBonus*100)+'%';
+    const setB=getSetBonuses(getSetCounts(state.equip));
+    const spvp=setB.reduce((a,b)=>a+(b.pvp||0),0);
+    document.getElementById('pvp-set').textContent = Math.round(spvp*100)+'%';
+    const crb = clanRankBonus();
+    document.getElementById('pvp-clan').textContent = crb.dmg ? Math.round(crb.dmg*100)+'%' : '—';
+    document.getElementById('pvp-total').textContent = d.dmg;
+  }
+  else if(v==='ting'){
+    const r = state.ting.rating||1000;
+    const fightsLeft = 3-(state.ting.fightsToday||0);
+    mv.innerHTML = viewWrap('Тинг Ярлов — ладдер', `
+      <div class="paper">3 боя/день • рейтинг ELO • награды в конце недели</div>
+      <div class="cols" style="margin-top:10px">
+        <div>
+          <div class="small">Рейтинг: <b>${r}</b> • Побед: ${state.ting.wins||0} • Осталось: <b>${fightsLeft}</b></div>
+          <div class="list" style="margin-top:8px">
+            ${[{name:'Харальд Синезуб',rating:r+42},{name:'Рагнар Буревест',rating:r-8},{name:'Астрид Щит',rating:r+19}].map((o,i)=>`<div class="item-row"><div class="grow"><div class="name">${o.name}</div><div class="meta">Рейтинг ${o.rating}</div></div><button class="btn sm" data-ting="${i}" ${fightsLeft<=0?'disabled':''}>Вызов</button></div>`).join('')}
+          </div>
+        </div>
+        <div>
+          <div class="label">Недельные награды</div>
+          <table><tr><th>Место</th><th>Награда</th></tr>
+          <tr><td>1–3</td><td>300💰 + 5✨</td></tr>
+          <tr><td>4–10</td><td>120💰 + 2✨</td></tr>
+          <tr><td>11–50</td><td>45💰</td></tr></table>
+        </div>
+      </div>
+    `,'ting');
+    mv.querySelectorAll('[data-ting]').forEach(btn=>{
+      btn.onclick=()=>{
+        if((state.ting.fightsToday||0)>=3){toast('Лимит');return;}
+        state.ting.fightsToday=(state.ting.fightsToday||0)+1;
+        const win = Math.random()<0.6;
+        if(win){ state.ting.wins=(state.ting.wins||0)+1; state.ting.rating+=14+Math.floor(Math.random()*9); state.silver+=220; addClanContrib(12); toast('Победа Тинг!'); }
+        else { state.ting.rating=Math.max(800, state.ting.rating-9); toast('Поражение'); }
+        renderTop(); renderView('ting');
+      };
+    });
+  }
+  else if(v==='arena_kings'){
+    const entry = 4500;
+    mv.innerHTML = viewWrap('Арена Конунгов', `
+      <div class="paper">Турнир • 16 участников • Single Elimination<br><b>Вход: ${entry.toLocaleString('ru-RU')} 🪙</b><br>Приз: <b>1200💰 + 8✨ + титул Конунг 7д</b></div>
+      <div style="margin-top:10px" class="row">
+        <button class="btn gold" id="join-kings" ${state.silver>=entry?'':'disabled'}>Вступить — ${entry.toLocaleString('ru-RU')} 🪙</button>
+        <span class="small">У вас: ${state.silver.toLocaleString('ru-RU')} 🪙</span>
+      </div>
+      <div class="small" style="margin-top:8px" id="kings-log">Ожидание…</div>
+      <div class="small" style="margin-top:6px">Участий ${state.arenaKings?.entries||0} • побед ${state.arenaKings?.wins||0} • титул: ${(state.arenaKings?.titleUntil||0)>Date.now()?'Конунг ✅':'—'}</div>
+    `,'arena_kings');
+    document.getElementById('join-kings').onclick=()=>{
+      if(state.silver<entry){toast('Мало серебра');return;}
+      state.silver-=entry; state.arenaKings.entries++;
+      const log=document.getElementById('kings-log');
+      log.innerHTML='Турнир начался…';
+      let round=1,alive=true;
+      const names=['1/8','1/4','Полуфинал','Финал'];
+      const step=()=>{
+        if(!alive||round>4){
+          if(alive){ log.innerHTML+=`<br><b>🏆 КОНУНГ! +1200💰 +8✨</b>`; state.gold+=1200; state.materials.mythril=(state.materials.mythril||0)+8; state.arenaKings.wins++; state.arenaKings.titleUntil=Date.now()+7*86400000; addClanContrib(60); }
+          else{ log.innerHTML+=`<br>Выбывание. +45💰`; state.gold+=45; }
+          renderTop(); return;
+        }
+        alive=Math.random()<0.50+Math.min(0.30,power('pvp')/40000);
+        log.innerHTML+=`<br>${names[round-1]}: ${alive?'✅':'❌'}`;
+        round++; setTimeout(step,700);
+      };
+      setTimeout(step,600); renderTop();
+    };
+  }
+  else if(v==='raid_pvp'){
+    mv.innerHTML = viewWrap('Набег Хирдов', `
+      <div class="paper">Клан vs клан • 3 атаки/сутки</div>
+      <div class="list" style="margin-top:10px">
+        ${[{clan:'Стальной Фьорд',power:'2.41M'},{clan:'Дети Рагнарока',power:'2.12M'},{clan:'Вороны Одина',power:'1.84M'}].map((c,i)=>`<div class="item-row"><div class="grow"><div class="name">${c.clan}</div><div class="meta">${c.power}</div></div><button class="btn sm gold" data-raid="${i}">Набег</button></div>`).join('')}
+      </div>
+    `,'raid_pvp');
+    mv.querySelectorAll('[data-raid]').forEach(b=>b.onclick=()=>{
+      let wins=0;
+      for(let k=0;k<3;k++){ if(Math.random()<0.57){wins++; state.silver+=140; addClanContrib(8);} }
+      toast(`Набег: ${wins}/3`); renderTop();
+    });
+  }
+  else if(v==='pve_hub'){
+    mv.innerHTML = viewWrap('Ущелье / Склепы — PvE', `
+      <div class="paper" style="margin-bottom:8px">Аффиксы <span class="affix pve">PvE</span> активны. Добыча: материалы, шмот.</div>
+      <div class="shop-grid">
+        ${[{n:'Морозное Ущелье',t:1,loot:'Железо+Рун.сталь'},{n:'Склепы Драугров',t:2,loot:'Рун.сталь+Сага'},{n:'Троллье Логово',t:3,loot:'Материалы х2'},{n:'Гнездо Виверны',t:4,loot:'Мифрил 7%'}].map(x=>`<div class="shop-card"><div style="font-weight:700">${x.n}</div><div class="small">Тир ${x.t} • ${x.loot}</div><button class="btn sm" style="margin-top:7px" data-pve="${x.t}">Рейд</button></div>`).join('')}
+      </div>
+      <button class="btn sm" style="margin-top:7px" id="claim-pveq">Сдать задания</button>
+    `,'pve_hub');
+    mv.querySelectorAll('[data-pve]').forEach(b=>b.onclick=()=>{
+      const tier=+b.dataset.pve;
+      startBattle({name:'PvE Тир '+tier,lvl:state.lvl+tier-1,p:Math.round(power('pve')*(0.8+tier*0.19))},'pve');
+    });
+    document.getElementById('claim-pveq')?.addEventListener('click',()=>{
+      state.silver+=180; state.gold+=90; state.materials.mythril=(state.materials.mythril||0)+2; addClanContrib(25);
+      toast('Задания сданы'); renderTop();
+    });
+  }
+  else if(v==='nifl'){
+    mv.innerHTML = viewWrap('Нифльхейм — хард PvE', `
+      <div class="paper">Аффиксы <span class="affix pve">PvE</span> + <span class="affix debuff">Ослаб</span>.</div>
+      <div class="list" style="margin-top:8px">
+        ${[{n:'Врата Хель',p:18000,d:1},{n:'Ледяной Трон',p:26000,d:2},{n:'Бездна Нифль',p:34000,d:3}].map(x=>`<div class="item-row"><div class="grow"><div class="name">${x.n}</div><div class="meta">${x.p} мощь</div></div><button class="btn sm" data-nifl="${x.d}">Войти</button></div>`).join('')}
+      </div>
+    `,'nifl');
+    mv.querySelectorAll('[data-nifl]').forEach(b=>b.onclick=()=>{
+      const d=+b.dataset.nifl;
+      startBattle({name:['Врата Хель','Ледяной Трон','Бездна Нифль'][d-1],lvl:state.lvl+3+d*2,p:Math.round(power('pve')*(1.15+d*0.24))},'pve');
+    });
+  }
+  else if(v==='utgard'){
+    mv.innerHTML = viewWrap('Утгард-рейд — клановый босс', `
+      <div class="paper">5-мин рейд. Бей сам или авто.</div>
+      <div class="small" style="margin-bottom:8px">Босс: <b>Йотун Хримтурс</b></div>
+      <div class="row"><button class="btn gold" id="utgard-go">Ударить</button><button class="btn sm" id="utgard-auto">Авто-бой</button></div>
+      <div class="small" id="utgard-log" style="margin-top:8px">—</div>
+      <div class="small" style="margin-top:6px">Ты — <b id="u-dmg">0</b></div>
+    `,'utgard');
+    let udmg=0;
+    document.getElementById('utgard-go').onclick=()=>{
+      const d=derived(statTotal('pve'),'pve');
+      const hit=Math.round(d.dmg*(2.8+Math.random()*1.3));
+      udmg+=hit;
+      document.getElementById('utgard-log').textContent=`Удар: ${hit} • всего ${udmg}`;
+      document.getElementById('u-dmg').textContent=udmg.toLocaleString('ru-RU');
+      state.silver+=22;
+      if(Math.random()<0.18){state.materials.mythril=(state.materials.mythril||0)+1;toast('+1✨');}
+      if(udmg>120000){state.gold+=12;addClanContrib(22);toast('Порог! +12💰');udmg=-1e9;}
+      renderTop();
+    };
+    document.getElementById('utgard-auto').onclick=()=>{
+      state.silver+=340;state.materials.runic=(state.materials.runic||0)+6;addClanContrib(8);toast('Авто-бой');renderTop();
+    };
+  }
+  else if(v==='gear'){
+    mv.innerHTML = viewWrap(`Арсенал — ${state.inventory.length}/${state.bagMax}`, `
+      <div class="filter-row">
+        <select id="f-set"><option value="">Все сеты</option>${GEAR_SETS.map(s=>`<option value="${s.id}">${s.emoji} ${s.name}</option>`).join('')}</select>
+        <select id="f-slot"><option value="">Все слоты</option>${SLOTS.map(sl=>`<option value="${sl.id}">${sl.icon} ${sl.name}</option>`).join('')}</select>
+        <select id="f-tier"><option value="">Тир</option>${TIERS.map(t=>`<option value="${t.t}">${t.name}</option>`).join('')}</select>
+        <select id="f-rarity"><option value="">Редкость</option>${RARITIES.map(r=>`<option value="${r.key}">${r.name}</option>`).join('')}</select>
+        <button class="btn xs" id="sort-pw">Мощь</button>
+        <button class="btn xs" id="sort-pvp">PvP</button>
+        <button class="btn xs" id="sort-pve">PvE</button>
+      </div>
+      <div class="gear-catalog" id="gear-catalog"></div>
+    `,'gear');
+    const cat=document.getElementById('gear-catalog');
+    function build(){
+      const setF=document.getElementById('f-set').value;
+      const slotF=document.getElementById('f-slot').value;
+      const tierF=document.getElementById('f-tier').value;
+      const rarF=document.getElementById('f-rarity').value;
+      const items=[];
+      GEAR_SETS.forEach(set=>{
+        if(setF&&set.id!==setF)return;
+        if(set.donor&&!state.isDonor)return;
+        SLOTS.forEach(slot=>{
+          if(slotF&&slot.id!==slotF)return;
+          TIERS.forEach(t=>{
+            if(tierF&&t.t!=tierF)return;
+            const rarity=rarF||'forged';
+            const it=makeGearItem(set.id,slot.id,t.t,rarity,0,0);
+            items.push(it);
+          });
+        });
+      });
+      const sortMode=cat.dataset.sort||'pw';
+      items.sort((a,b)=>{
+        if(sortMode==='pvp') return gearScore(b,'pvp')-gearScore(a,'pvp');
+        if(sortMode==='pve') return gearScore(b,'pve')-gearScore(a,'pve');
+        return gearScore(b)-gearScore(a);
+      });
+      cat.innerHTML = items.slice(0,180).map(it=>{
+        const sc=gearScore(it);
+        return `<div class="gear-mini">
+          <div style="font-size:22px;text-align:center;background:#0d121d;border-radius:5px;padding:3px;margin-bottom:3px">${it.setEmoji}</div>
+          <div style="font-weight:700;color:${it.setColor};font-size:11px">${it.setEmoji} ${it.setName.split(' ')[0]}</div>
+          <div class="small">${it.slotName} • ${it.tierName}</div>
+          <div>${(it.affixes||[]).map(a=>`<span class="affix ${a.type}">${a.txt}</span>`).join('')}</div>
+          <div class="small">⚔️${sc}</div>
+          <div class="row" style="margin-top:4px">
+            <button class="btn xs" data-take="${it.setId}|${it.slot}|${it.tier}|${it.rarity}">В мешок</button>
+            <button class="btn xs gold" data-craft="${it.setId}|${it.slot}|${it.tier}">Крафт</button>
+          </div>
+        </div>`;
+      }).join('');
+      cat.querySelectorAll('[data-take]').forEach(btn=>{
+        btn.onclick=()=>{ if(state.inventory.length>=state.bagMax){toast('Рюкзак полон');return;} const[s,sl,t,r]=btn.dataset.take.split('|'); state.inventory.push(makeGearItem(s,sl,+t,r,0,0)); toast('В мешок'); renderTop(); };
+      });
+      cat.querySelectorAll('[data-craft]').forEach(btn=>{ btn.onclick=()=>{ const[s,sl,t]=btn.dataset.craft.split('|'); openCraft(s,sl,+t); }; });
+    }
+    ['f-set','f-slot','f-tier','f-rarity'].forEach(id=>document.getElementById(id)?.addEventListener('change',build));
+    document.getElementById('sort-pw').onclick=()=>{cat.dataset.sort='pw';build();};
+    document.getElementById('sort-pvp').onclick=()=>{cat.dataset.sort='pvp';build();};
+    document.getElementById('sort-pve').onclick=()=>{cat.dataset.sort='pve';build();};
+    build();
+  }
+  else if(v==='forge'){
+    mv.innerHTML = viewWrap('Кузня Синдри', `
+      <div class="paper" style="margin-bottom:8px">5→1 перековка • Заточка • Мифрил ★ • Камни: <b>${state.forgeStones}</b> • Мифрил: <b>${state.materials.mythril||0}✨</b></div>
+      <div class="tabs"><div class="tab active" data-ftab="enhance">Заточка</div><div class="tab" data-ftab="fusion">5→1</div><div class="tab" data-ftab="mythril">Мифрил ★</div><div class="tab" data-ftab="salvage">Спасение</div></div>
+      <div id="forge-panel"></div>
+    `,'forge');
+    const panel=document.getElementById('forge-panel');
+    function drawForge(tab='enhance'){
+      if(tab==='enhance'){
+        panel.innerHTML=`<div class="list">${SLOTS.map(s=>{const it=state.equip[s.id];if(!it)return`<div class="small">${s.icon} ${s.name}: —</div>`;const cost=3+(it.enhance||0)*2;return`<div class="item-row"><div style="font-size:18px">${it.setEmoji||s.icon}</div><div class="grow"><div class="name ${rarityClass(it.rarity)}">${it.setEmoji} ${it.setName.split(' ')[0]} +${it.enhance||0}${'★'.repeat(it.mythril||0)}</div><div class="meta">${it.tierName}</div></div><button class="btn xs gold" data-enh="${s.id}">${cost}⛏️</button></div>`;}).join('')}</div>`;
+        panel.querySelectorAll('[data-enh]').forEach(btn=>{btn.onclick=()=>{const it=state.equip[btn.dataset.enh];if(!it)return;const cost=3+(it.enhance||0)*2;if(state.forgeStones<cost){toast('Мало камней');return;}state.forgeStones-=cost;it.enhance=(it.enhance||0)+1;toast('+'+it.enhance);renderTop();drawForge('enhance');};});
+      } else if(tab==='fusion'){
+        const groups={};state.inventory.forEach((it,idx)=>{const key=it.fingerprint||`${it.setId}|${it.slot}|${it.tier}|${it.rarity}`;(groups[key]=groups[key]||[]).push({it,idx});});
+        const fusable=Object.entries(groups).filter(([,v])=>v.length>=5);
+        panel.innerHTML=fusable.length?`<div class="list">${fusable.slice(0,20).map(([key,arr])=>{const it=arr[0].it;const rIdx=RARITIES.findIndex(r=>r.key===it.rarity);const nextR=RARITIES[rIdx+1];const res=nextR?nextR.name:it.tier<6?`Тир ${it.tier+1}`:'МАКС';return`<div class="item-row"><div style="font-size:18px">${it.setEmoji}</div><div class="grow"><div class="name">${it.name}</div><div class="meta">Есть ${arr.length} → ${res}</div></div><button class="btn sm gold" data-fuse="${key}">5→1</button></div>`;}).join('')}</div>`:`<div class="note">Нет наборов 5×</div>`;
+        panel.querySelectorAll('[data-fuse]').forEach(btn=>{
+          btn.onclick=()=>{
+            const key=btn.dataset.fuse;const arr=groups[key];if(!arr||arr.length<5)return;
+            const picks=arr.slice(0,5).map(x=>x.idx).sort((a,b)=>b-a);const base=state.inventory[picks[0]];
+            picks.forEach(i=>state.inventory.splice(i,1));
+            const rIdx=RARITIES.findIndex(r=>r.key===base.rarity);let newRarity=base.rarity,newTier=base.tier;
+            if(rIdx<RARITIES.length-1)newRarity=RARITIES[rIdx+1].key;else if(base.tier<6){newTier=base.tier+1;newRarity='iron';}
+            const up=makeGearItem(base.setId,base.slot,newTier,newRarity,0,0);
+            state.inventory.push(up);toast(`→ ${up.rarityName}`);renderTop();drawForge('fusion');
+          };
+        });
+      } else if(tab==='mythril'){
+        panel.innerHTML=`<div class="list">${SLOTS.map(s=>{const it=state.equip[s.id];if(!it)return`<div class="small">${s.icon} ${s.name}: —</div>`;const star=it.mythril||0;const cost=[3,5,8,12,18][star]||null;const can=it.tier===6&&star<5;return`<div class="item-row"><div style="font-size:18px">${it.setEmoji||s.icon}</div><div class="grow"><div class="name">${it.setEmoji} ${it.setName.split(' ')[0]} ${'★'.repeat(star)}${'☆'.repeat(5-star)}</div><div class="meta">${can?`${cost}✨`:star>=5?'МАКС':'нужен T6'}</div></div><button class="btn xs gold" data-myth="${s.id}" ${can&&(state.materials.mythril||0)>=cost?'':'disabled'}>${can?cost+'✨':'—'}</button></div>`;}).join('')}</div>`;
+        panel.querySelectorAll('[data-myth]').forEach(btn=>{btn.onclick=()=>{const it=state.equip[btn.dataset.myth];if(!it||it.tier!==6)return;const star=it.mythril||0;const cost=[3,5,8,12,18][star];if(!cost||(state.materials.mythril||0)<cost){toast('Мало мифрила');return;}state.materials.mythril-=cost;it.mythril=star+1;toast('★'+it.mythril);renderTop();drawForge('mythril');};});
+      } else if(tab==='salvage'){
+        panel.innerHTML=`<div class="row" style="margin-bottom:7px"><button class="btn xs" id="salv-all-green">Спасти Бронные↓</button><button class="btn xs gold" id="sell-all-grey">Продать Железные</button><span class="small">${state.inventory.length}/${state.bagMax}</span></div><div style="max-height:340px;overflow:auto">${state.inventory.slice(-80).reverse().map((it,iR)=>{const idx=state.inventory.length-1-iR;const sc=gearScore(it);return`<div class="item-row" style="padding:5px"><div style="font-size:16px">${it.setEmoji}</div><div class="grow"><div class="name ${rarityClass(it.rarity)}" style="font-size:10px">${it.name}</div><div class="meta">⚔️${sc}</div></div><button class="btn xs" data-salv="${idx}">♻️</button><button class="btn xs gold" data-sell="${idx}">${Math.round(sc*12)}🪙</button></div>`;}).join('')}</div>`;
+        panel.querySelectorAll('[data-salv]').forEach(b=>b.onclick=()=>{const idx=+b.dataset.salv;const it=state.inventory[idx];if(!it)return;const rIdx=RARITIES.findIndex(r=>r.key===it.rarity);state.materials.iron=(state.materials.iron||0)+1+rIdx;if(rIdx>=2)state.materials.runic=(state.materials.runic||0)+1;state.inventory.splice(idx,1);toast('Спасено');renderTop();drawForge('salvage');});
+        panel.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const idx=+b.dataset.sell;const it=state.inventory[idx];if(!it)return;state.silver+=Math.round(gearScore(it)*12);state.inventory.splice(idx,1);toast('Продано');renderTop();drawForge('salvage');});
+        document.getElementById('salv-all-green')?.onclick=()=>{let cnt=0,iron=0;state.inventory=state.inventory.filter(it=>{const rIdx=RARITIES.findIndex(r=>r.key===it.rarity);if(rIdx<=1){cnt++;iron+=1+rIdx;return false;}return true;});state.materials.iron=(state.materials.iron||0)+iron;toast('Спасено '+cnt);renderTop();drawForge('salvage');};
+        document.getElementById('sell-all-grey')?.onclick=()=>{let sum=0,cnt=0;state.inventory=state.inventory.filter(it=>{if(it.rarity==='iron'){sum+=Math.round(gearScore(it)*12);cnt++;return false;}return true;});state.silver+=sum;toast(`Продано ${cnt}`);renderTop();drawForge('salvage');};
+      }
+    }
+    mv.querySelectorAll('[data-ftab]').forEach(t=>{t.onclick=()=>{mv.querySelectorAll('[data-ftab]').forEach(x=>x.classList.remove('active'));t.classList.add('active');drawForge(t.dataset.ftab);};});
+    drawForge('enhance');
+  }
+  else if(v==='pets'){
+    mv.innerHTML = viewWrap('Питомцы — дрессировка 1–25', `<div class="list" id="pets-list"></div>`,'pets');
+    const pl=document.getElementById('pets-list');
+    pl.innerHTML=PETS.map(p=>{
+      const ownedLv=state.petsOwned[p.id]||0;const owned=ownedLv>0;const active=state.activePet===p.id;
+      const nextLv=owned?ownedLv+1:1;const canTrain=owned&&nextLv<=p.maxLv;
+      const trainCost=canTrain?petTrainCost(p.id,ownedLv):null;
+      return`<div class="pet-card" style="${active?'border-color:#d8a84e':''}">
+        <div style="font-size:32px;width:50px;height:50px;display:grid;place-items:center;background:#0f1420;border-radius:8px">${p.emoji}</div>
+        <div style="flex:1">
+          <h4>${p.emoji} ${p.name} ${active?'<span class="pet-tag">АКТИВ</span>':''} ${owned?`<span class="pet-tag">ур.${ownedLv}/25</span>`:''}</h4>
+          <div class="small">${p.desc}</div>
+          ${owned?`<div class="progress-mini" style="margin:4px 0"><div style="width:${ownedLv/25*100}%"></div></div>`:''}
+          <div class="row" style="margin-top:4px">
+            ${owned?`<button class="btn xs ${active?'':'gold'}" data-pet-act="${p.id}">${active?'Активен':'Активировать'}</button>${canTrain?`<button class="btn xs" data-pet-train="${p.id}">Дресс ${trainCost.toLocaleString('ru-RU')}🪙</button>`:'<span class="small" style="color:#6fcf8a">МАКС</span>'}`:`<button class="btn xs" data-pet-buy-s="${p.id}">${p.shop.silver.toLocaleString('ru-RU')}🪙</button><button class="btn xs gold" data-pet-buy-r="${p.id}">${p.shop.rub}₽</button>`}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    pl.querySelectorAll('[data-pet-act]').forEach(b=>b.onclick=()=>{state.activePet=b.dataset.petAct;toast('Активирован');renderTop();renderView('pets');});
+    pl.querySelectorAll('[data-pet-train]').forEach(b=>b.onclick=()=>{const pid=b.dataset.petTrain;const lv=state.petsOwned[pid]||1;const cost=petTrainCost(pid,lv);if(state.silver<cost){toast('Мало');return;}state.silver-=cost;state.petsOwned[pid]=lv+1;toast('Ур.'+(lv+1));renderTop();renderView('pets');});
+    pl.querySelectorAll('[data-pet-buy-s]').forEach(b=>b.onclick=()=>{const p=PETS.find(x=>x.id===b.dataset.petBuyS);if(state.silver<p.shop.silver){toast('Мало');return;}state.silver-=p.shop.silver;state.petsOwned[p.id]=1;state.activePet=p.id;toast('Куплен');renderTop();renderView('pets');});
+    pl.querySelectorAll('[data-pet-buy-r]').forEach(b=>b.onclick=()=>{const p=PETS.find(x=>x.id===b.dataset.petBuyR);state.petsOwned[p.id]=1;state.activePet=p.id;toast('✅ Донат');renderTop();renderView('pets');});
+  }
+  else if(v==='clan'){
+    const myRankId=state.clan.rankId||'hirdman';const myRank=getClanRank(myRankId);const myRankIdx=getClanRankIndex(myRankId);const contrib=state.clan.contrib||0;
+    checkClanAutoPromotion();
+    mv.innerHTML = viewWrap(`Хирд — ${state.clan.name}`, `
+      <div class="cols" style="margin-top:10px">
+        <div>
+          <div style="background:#141b2a;border:1px solid #33405a;border-radius:10px;padding:10px;margin-bottom:10px">
+            <div style="font-size:16px;font-weight:800">${myRank.emoji} ${myRank.name}</div>
+            <div class="small">Вклад: <b>${contrib}</b></div>
+            <div class="small">${Object.entries(myRank.bonus).map(([k,v])=>k+':'+(k==='crit'||k==='armor'?v:'+'+Math.round(v*100)+'%')).join(' • ')||'—'}</div>
+          </div>
+          <table class="rank-table">
+            <tr><th>Звание</th><th>Вклад</th><th>Бонусы</th></tr>
+            ${CLAN_RANKS.map((r,i)=>`<tr style="${r.id===myRankId?'background:#1d2435':''}"><td><span class="rank-badge rank-${i+1}">${r.emoji} ${r.name}</span></td><td>${r.leader?'—':r.contrib}</td><td style="font-size:10px">${Object.entries(r.bonus).map(([k,v])=>k+':'+(k==='crit'||k==='armor'?v:'+'+Math.round(v*100)+'%')).join(', ')||'—'}</td></tr>`).join('')}
+          </table>
+        </div>
+        <div>
+          <div class="list">
+            <div class="item-row"><div class="grow"><div class="name">${state.name} <span class="rank-badge rank-${myRankIdx+1}">${myRank.emoji} ${myRank.name}</span></div><div class="meta">Мощь ${power().toLocaleString('ru-RU')} • вклад ${contrib}</div></div></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm" id="clan-donate">500🪙 → +5 вклад</button>
+            <button class="btn sm gold" id="clan-buff">Бафф 50💰</button>
+          </div>
+          <div class="list" style="margin-top:10px">
+            <div class="item-row"><div class="grow"><div class="name">Набег — 3 победы</div><div class="meta">+2✨</div></div><button class="btn xs" data-clq="1">Сдать</button></div>
+            <div class="item-row"><div class="grow"><div class="name">Утгард — 100k</div><div class="meta">+150💰</div></div><button class="btn xs" data-clq="2">Сдать</button></div>
+          </div>
+        </div>
+      </div>
+    `,'clan',`<span class="tag">${myRank.emoji} ${myRank.name}</span>`);
+    document.getElementById('clan-donate')?.onclick=()=>{if(state.silver<500){toast('Мало');return;}state.silver-=500;addClanContrib(5);toast('Вклад +5');renderTop();renderView('clan');};
+    document.getElementById('clan-buff')?.onclick=()=>{if(state.gold<50){toast('Мало');return;}state.gold-=50;toast('Бафф активирован');renderTop();};
+    mv.querySelectorAll('[data-clq]').forEach(b=>b.onclick=()=>{const id=b.dataset.clq;if(id==='1'){state.materials.mythril=(state.materials.mythril||0)+2;addClanContrib(18);}if(id==='2'){state.gold+=150;addClanContrib(14);}toast('Сдано');renderTop();renderView('clan');});
+  }
+  else if(v==='odinshop'){
+    mv.innerHTML = viewWrap('Лавка Одина', `
+      <div class="shop-grid">
+        ${PACKS.map(pk=>`<div class="pack-card ${pk.featured?'featured':''}">${pk.old?`<div class="ribbon">-${Math.round(100-pk.rub/pk.old*100)}%</div>`:''}<h4>${pk.name}</h4><div><span class="pack-price">${pk.rub.toLocaleString('ru-RU')}₽</span>${pk.old?`<span class="pack-old">${pk.old.toLocaleString('ru-RU')}₽</span>`:''}</div><div class="pack-list">${pk.text}</div><button class="btn ${pk.donor?'red':'gold'} sm" data-pack="${pk.id}" style="width:100%">Купить</button>${state.packsBought.includes(pk.id)?'<div class="small" style="color:#6fcf8a">✓ Куплено</div>':''}</div>`).join('')}
+      </div>
+    `,'odinshop');
+    mv.querySelectorAll('[data-pack]').forEach(btn=>{btn.onclick=()=>{
+      const pk=PACKS.find(x=>x.id===btn.dataset.pack);
+      if(pk.gives.gold) state.gold+=pk.gives.gold;
+      if(pk.gives.silver) state.silver+=pk.gives.silver;
+      if(pk.gives.mat){for(const[k,v]of Object.entries(pk.gives.mat))state.materials[k]=(state.materials[k]||0)+v;}
+      if(pk.gives.pet){state.petsOwned[pk.gives.pet.id]=pk.gives.pet.lv;state.activePet=pk.gives.pet.id;}
+      if(pk.gives.gear){pk.gives.gear.forEach(g=>{for(let i=0;i<g.count;i++){const slot=SLOTS[Math.floor(Math.random()*SLOTS.length)].id;const it=makeGearItem(g.set,slot,g.tier,g.rarity||'saga',2,0);if(state.inventory.length<state.bagMax)state.inventory.push(it);}});}
+      if(pk.gives.gearFullAesir){SLOTS.forEach(s=>{state.equip[s.id]=makeGearItem('aesir',s.id,6,'sovereign',5,3);});state.isDonor=true;}
+      if(pk.gives.vip){state.vipUntil=Math.max(state.vipUntil||0,Date.now())+pk.gives.vip*86400000;}
+      if(pk.gives.mythril){state.materials.mythril=(state.materials.mythril||0)+pk.gives.mythril;}
+      if(pk.gives.sovereign){state.isDonor=true;}
+      state.packsBought.push(pk.id);toast('✅ «'+pk.name+'» получен!');renderTop();renderView('odinshop');
+    };});
+  }
+  else if(v==='training'){
+    const costs={str:120,agi:120,int:100,vit:140,ins:110};
+    const names={str:'Сила',agi:'Ловкость',int:'Интеллект',vit:'Выносливость',ins:'Интуиция'};
+    mv.innerHTML = viewWrap('Дворище — тренировка', `
+      <div class="cols"><div>${Object.entries(costs).map(([stat,base])=>{const cur=state.train[stat]||0;const cost=Math.round(base*Math.pow(1.18,cur));return`<div class="item-row" style="margin-bottom:6px"><div class="grow"><div class="name">${names[stat]}</div><div class="meta">+${cur}/50 • ${cost.toLocaleString('ru-RU')}🪙</div><div class="progress-mini" style="margin-top:3px"><div style="width:${cur/50*100}%"></div></div></div><button class="btn xs gold" data-train="${stat}" ${cur>=50?'disabled':''}>${cur>=50?'МАКС':'+'}</button></div>`;}).join('')}</div><div><button class="btn sm red" id="reset-train">Сброс — 200💰</button></div></div>
+    `,'training');
+    mv.querySelectorAll('[data-train]').forEach(btn=>{btn.onclick=()=>{const stat=btn.dataset.train;const cur=state.train[stat]||0;if(cur>=50)return;const cost=Math.round(costs[stat]*Math.pow(1.18,cur));if(state.silver<cost){toast('Мало');return;}state.silver-=cost;state.train[stat]=cur+1;toast(names[stat]+' +'+(cur+1));renderTop();renderView('training');};});
+    document.getElementById('reset-train')?.onclick=()=>{if(state.gold<200){toast('Мало');return;}state.gold-=200;for(const k of Object.keys(state.train))state.train[k]=0;toast('Сброшено');renderTop();renderView('training');};
+  }
+  else if(v==='hero'){
+    mv.innerHTML = viewWrap(`Рюкзак — ${state.inventory.length}/${state.bagMax}`, `
+      <div class="bulk-bar"><button class="btn xs" id="inv-sort-score">По мощи</button><button class="btn xs" id="inv-sort-rarity">По редкости</button><button class="btn xs red" id="inv-sell-grey">Продать Железные</button><span class="small">${state.inventory.length}/${state.bagMax}</span></div>
+      <div class="inv-grid" id="inv-grid"></div>
+    `,'hero');
+    let invSort='score';
+    function drawInv(){
+      const sorted=[...state.inventory];
+      if(invSort==='score')sorted.sort((a,b)=>gearScore(b)-gearScore(a));
+      else sorted.sort((a,b)=>{const ra=RARITIES.findIndex(r=>r.key===a.rarity),rb=RARITIES.findIndex(r=>r.key===b.rarity);return rb-ra||gearScore(b)-gearScore(a);});
+      const grid=document.getElementById('inv-grid');
+      grid.innerHTML=sorted.slice(0,200).map(it=>{
+        const realIdx=state.inventory.indexOf(it);const sc=gearScore(it);
+        return`<div class="inv-card"><div style="font-size:20px;text-align:center;background:#0d121d;border-radius:5px;padding:3px;margin-bottom:2px">${it.setEmoji}</div><div style="font-weight:700;font-size:10px" class="${rarityClass(it.rarity)}">${it.setEmoji} ${it.setName.split(' ')[0]}</div><div class="small">${it.slotName} • ${it.tierName} +${it.enhance||0}${'★'.repeat(it.mythril||0)}</div><div class="small">⚔️${sc}</div><div class="inv-actions"><button class="btn xs gold" data-equip="${realIdx}">Надеть</button><button class="btn xs" data-sell-one="${realIdx}">${Math.round(sc*12)}🪙</button></div></div>`;
+      }).join('');
+      grid.querySelectorAll('[data-equip]').forEach(btn=>{btn.onclick=()=>{const idx=+btn.dataset.equip;const it=state.inventory[idx];if(!it)return;const prev=state.equip[it.slot];if(prev){if(state.inventory.length>=state.bagMax){toast('Полон');return;}state.inventory.push(prev);}state.equip[it.slot]=it;state.inventory.splice(idx,1);toast('Надето');renderTop();drawInv();};});
+      grid.querySelectorAll('[data-sell-one]').forEach(btn=>{btn.onclick=()=>{const idx=+btn.dataset.sellOne;const it=state.inventory[idx];if(!it)return;state.silver+=Math.round(gearScore(it)*12);state.inventory.splice(idx,1);toast('Продано');renderTop();drawInv();};});
+    }
+    document.getElementById('inv-sort-score')?.onclick=()=>{invSort='score';drawInv();};
+    document.getElementById('inv-sort-rarity')?.onclick=()=>{invSort='rarity';drawInv();};
+    document.getElementById('inv-sell-grey')?.onclick=()=>{let sum=0,cnt=0;state.inventory=state.inventory.filter(it=>{if(it.rarity==='iron'){sum+=Math.round(gearScore(it)*12);cnt++;return false;}return true;});state.silver+=sum;toast(`Продано ${cnt}`);renderTop();drawInv();};
+    drawInv();
+  }
+  else if(v==='quests'){
+    const dailies=[
+      {id:'d1',name:'5 PvP-побед',reward:'120🪙 + 15 XP'},
+      {id:'d2',name:'3 PvE-рейда',reward:'90🪙 + 8⛓️'},
+      {id:'d3',name:'Тренировка 500🪙',reward:'25💰'},
+      {id:'d4',name:'Перековать 1 предмет',reward:'1🪨 + 20 XP'},
+      {id:'d5',name:'Доход питомца',reward:'30🪙'},
+    ];
+    const weeklies=[
+      {id:'w1',name:'30 PvP-боёв',reward:'200💰 + 3✨'},
+      {id:'w2',name:'Дрессировать 5 раз',reward:'150💰'},
+      {id:'w3',name:'100 вклада в клан',reward:'5✨ + 500🪙'},
+    ];
+    const sagas=[
+      {id:'s1',name:'10 000 мощи',reward:'500💰',done:power()>=10000},
+      {id:'s2',name:'4шт одного сета',reward:'Рамка',done:Object.values(getSetCounts(state.equip)).some(c=>c>=4)},
+      {id:'s3',name:'Питомец ур.15',reward:'800💰 + 8✨',done:Object.values(state.petsOwned).some(lv=>lv>=15)},
+      {id:'s4',name:'Ранг Херсир',reward:'1000🪙',done:getClanRankIndex(state.clan.rankId)>=4},
+    ];
+    mv.innerHTML = viewWrap('Чертог Мёда — задания', `
+      <div class="tabs"><div class="tab active" data-qtab="daily">Ежедневные</div><div class="tab" data-qtab="weekly">Еженедельные</div><div class="tab" data-qtab="saga">Сага</div></div>
+      <div id="quest-panel"></div>
+    `,'quests');
+    function drawQuests(tab='daily'){
+      const panel=document.getElementById('quest-panel');
+      const list=tab==='daily'?dailies:tab==='weekly'?weeklies:sagas;
+      panel.innerHTML=`<div class="list">${list.map(q=>{const done=q.done||(state.quests_done||[]).includes(q.id);return`<div class="item-row" style="${done?'opacity:.5':''}"><div class="grow"><div class="name">${done?'✅ ':''}${q.name}</div><div class="meta">${q.reward}</div></div><button class="btn xs ${done?'':'gold'}" data-quest="${q.id}" ${done?'disabled':''}>Забрать</button></div>`;}).join('')}</div>`;
+      panel.querySelectorAll('[data-quest]').forEach(btn=>{
+        btn.onclick=()=>{
+          const qid=btn.dataset.quest;if((state.quests_done||[]).includes(qid))return;
+          state.quests_done=[...(state.quests_done||[]),qid];
+          state.silver+=120;state.gold+=25;addClanContrib(3);toast('Награда!');renderTop();drawQuests(tab);
+        };
+      });
+    }
+    mv.querySelectorAll('[data-qtab]').forEach(t=>{t.onclick=()=>{mv.querySelectorAll('[data-qtab]').forEach(x=>x.classList.remove('active'));t.classList.add('active');drawQuests(t.dataset.qtab);};});
+    drawQuests('daily');
+  }
+  else if(v==='owner'){
+    renderOwnerPanel();
+  }
+}
+
+/* ===================== OWNER PANEL ===================== */
+function renderOwnerPanel(){
+  const mv=document.getElementById('main-view');
+  mv.innerHTML = viewWrap('👑 Панель Владельца — God Mode', `
+    <div class="paper" style="margin-bottom:10px;border-color:#d4af37">⚠️ <b>Полный доступ.</b> Ресурсы, шмот, питомцы, клан — без ограничений.</div>
+
+    <div class="label">💰 Ресурсы</div>
+    <div class="cols" style="margin-bottom:12px">
+      <div>
+        <div class="row" style="margin-bottom:6px"><label class="small">Серебро:</label><input type="number" id="ow-silver" value="${state.silver}" style="width:110px" class="ow-inp"><button class="btn xs" data-ow="set-silver">Set</button><button class="btn xs gold" data-ow="max-silver">MAX</button></div>
+        <div class="row" style="margin-bottom:6px"><label class="small">Золото:</label><input type="number" id="ow-gold" value="${state.gold}" style="width:110px" class="ow-inp"><button class="btn xs" data-ow="set-gold">Set</button><button class="btn xs gold" data-ow="max-gold">MAX</button></div>
+        <div class="row" style="margin-bottom:6px"><label class="small">Камни:</label><input type="number" id="ow-stones" value="${state.forgeStones}" style="width:110px" class="ow-inp"><button class="btn xs" data-ow="set-stones">Set</button><button class="btn xs gold" data-ow="max-stones">MAX</button></div>
+      </div>
+      <div>
+        ${MATERIALS.map(m=>`<div class="row" style="margin-bottom:6px"><label class="small">${m.icon}${m.name}:</label><input type="number" id="ow-mat-${m.id}" value="${state.materials[m.id]||0}" style="width:90px" class="ow-inp"><button class="btn xs" data-ow="set-mat-${m.id}">Set</button><button class="btn xs gold" data-ow="max-mat-${m.id}">MAX</button></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="label">📊 Уровень</div>
+    <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
+      <label class="small">Ур:</label><input type="number" id="ow-lvl" value="${state.lvl}" style="width:60px" class="ow-inp"><button class="btn xs" data-ow="set-lvl">Set</button>
+      <label class="small">Рюкзак:</label><input type="number" id="ow-bag" value="${state.bagMax}" style="width:60px" class="ow-inp"><button class="btn xs" data-ow="set-bag">Set</button>
+    </div>
+
+    <div class="label">🏋️ Тренировка</div>
+    <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:4px">
+      ${['str','agi','int','vit','ins'].map(s=>`<span class="small">${s}:</span><input type="number" id="ow-train-${s}" value="${state.train[s]||0}" style="width:50px" class="ow-inp">`).join('')}
+      <button class="btn xs gold" data-ow="set-train">OK</button>
+      <button class="btn xs" data-ow="max-train">Все 50</button>
+      <button class="btn xs red" data-ow="god-train">Все 9999</button>
+    </div>
+
+    <div class="label">🐺 Питомцы</div>
+    <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:4px">
+      <button class="btn xs gold" data-ow="all-pets-max">Все ур.25</button>
+      <button class="btn xs red" data-ow="reset-pets">Сброс</button>
+      ${PETS.map(p=>`<button class="btn xs" data-ow="pet-${p.id}">${p.emoji}→25</button>`).join('')}
+    </div>
+
+    <div class="label">⚔️ Клан</div>
+    <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:4px">
+      <select id="ow-clan-rank" class="ow-inp">${CLAN_RANKS.map(r=>`<option value="${r.id}" ${state.clan.rankId===r.id?'selected':''}>${r.emoji} ${r.name}</option>`).join('')}</select>
+      <button class="btn xs" data-ow="set-clan-rank">Set</button>
+      <input type="number" id="ow-clan-contrib" value="${state.clan.contrib||0}" style="width:80px" class="ow-inp">
+      <button class="btn xs" data-ow="set-clan-contrib">Set</button>
+      <button class="btn xs gold" data-ow="max-clan-contrib">99999</button>
+    </div>
+
+    <div class="label">🛡️ Экипировка</div>
+    <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:4px">
+      ${GEAR_SETS.map(set=>`<button class="btn xs" data-ow="equip-set-${set.id}" style="border-color:${set.color}55">${set.emoji} ${set.name.split(' ')[0]}</button>`).join('')}
+    </div>
+    <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:4px">
+      <select id="ow-eq-tier" class="ow-inp">${TIERS.map(t=>`<option value="${t.t}" ${t.t===6?'selected':''}>${t.name}</option>`).join('')}</select>
+      <select id="ow-eq-rarity" class="ow-inp">${RARITIES.map(r=>`<option value="${r.key}" ${r.key==='sovereign'?'selected':''}>${r.name}</option>`).join('')}</select>
+      <label class="small">+:</label><input type="number" id="ow-eq-enh" value="5" style="width:40px" class="ow-inp">
+      <label class="small">★:</label><input type="number" id="ow-eq-myth" value="5" style="width:40px" class="ow-inp">
+    </div>
+    <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:4px">
+      <button class="btn xs red" data-ow="strip-all">Снять всё</button>
+      <button class="btn xs" data-ow="clear-inv">Очистить рюкзак</button>
+      <button class="btn xs gold" data-ow="fill-inv">Заполнить T6</button>
+    </div>
+
+    <div class="label">💎 VIP</div>
+    <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:4px">
+      <button class="btn xs gold" data-ow="vip-365">VIP 365д</button>
+      <button class="btn xs" data-ow="donor-on">Донор ON</button>
+      <button class="btn xs red" data-ow="donor-off">Донор OFF</button>
+    </div>
+
+    <div class="label">⚡ Быстрые</div>
+    <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:4px">
+      <button class="btn xs gold" data-ow="god-all">🔱 GOD MODE</button>
+      <button class="btn xs red" data-ow="reset-all">☠️ Полный сброс</button>
+      <button class="btn xs" data-ow="export-json">📋 Экспорт</button>
+    </div>
+    <textarea id="ow-import-json" placeholder="JSON для импорта…" style="width:100%;height:50px;background:#0d121d;color:#c5d4ee;border:1px solid #33405a;border-radius:6px;padding:5px;font-size:10px;font-family:monospace;margin:6px 0"></textarea>
+    <button class="btn xs" data-ow="import-json">📥 Импорт</button>
+  `,'owner','<span class="tag" style="background:#d4af37;color:#000">GOD</span>');
+
+  mv.querySelectorAll('[data-ow]').forEach(btn=>{
+    btn.onclick=()=>{
+      const cmd=btn.dataset.ow;
+
+      if(cmd==='set-silver')state.silver=+(document.getElementById('ow-silver').value)||0;
+      if(cmd==='max-silver'){state.silver=999999999;document.getElementById('ow-silver').value=state.silver;}
+      if(cmd==='set-gold')state.gold=+(document.getElementById('ow-gold').value)||0;
+      if(cmd==='max-gold'){state.gold=999999999;document.getElementById('ow-gold').value=state.gold;}
+      if(cmd==='set-stones')state.forgeStones=+(document.getElementById('ow-stones').value)||0;
+      if(cmd==='max-stones'){state.forgeStones=999999;document.getElementById('ow-stones').value=state.forgeStones;}
+
+      MATERIALS.forEach(m=>{
+        if(cmd===`set-mat-${m.id}`)state.materials[m.id]=+(document.getElementById(`ow-mat-${m.id}`).value)||0;
+        if(cmd===`max-mat-${m.id}`){state.materials[m.id]=999999;document.getElementById(`ow-mat-${m.id}`).value=999999;}
+      });
+
+      if(cmd==='set-lvl')state.lvl=Math.max(1,+(document.getElementById('ow-lvl').value)||1);
+      if(cmd==='set-bag')state.bagMax=Math.max(20,+(document.getElementById('ow-bag').value)||120);
+
+      if(cmd==='set-train'){['str','agi','int','vit','ins'].forEach(s=>{state.train[s]=Math.max(0,+(document.getElementById(`ow-train-${s}`).value)||0);});}
+      if(cmd==='max-train'){['str','agi','int','vit','ins'].forEach(s=>{state.train[s]=50;});}
+      if(cmd==='god-train'){['str','agi','int','vit','ins'].forEach(s=>{state.train[s]=9999;});}
+
+      if(cmd==='all-pets-max'){PETS.forEach(p=>{state.petsOwned[p.id]=p.maxLv||25;});if(!state.activePet)state.activePet=PETS[0].id;}
+      if(cmd==='reset-pets'){state.petsOwned={};state.activePet=null;}
+      PETS.forEach(p=>{if(cmd===`pet-${p.id}`){state.petsOwned[p.id]=p.maxLv||25;state.activePet=p.id;}});
+
+      if(cmd==='set-clan-rank')state.clan.rankId=document.getElementById('ow-clan-rank').value;
+      if(cmd==='set-clan-contrib')state.clan.contrib=+(document.getElementById('ow-clan-contrib').value)||0;
+      if(cmd==='max-clan-contrib'){state.clan.contrib=99999;document.getElementById('ow-clan-contrib').value=99999;}
+
+      GEAR_SETS.forEach(set=>{
+        if(cmd===`equip-set-${set.id}`){
+          const tier=+(document.getElementById('ow-eq-tier')?.value)||6;
+          const rarity=document.getElementById('ow-eq-rarity')?.value||'sovereign';
+          const enh=+(document.getElementById('ow-eq-enh')?.value)||5;
+          const myth=Math.min(5,+(document.getElementById('ow-eq-myth')?.value)||5);
+          SLOTS.forEach(s=>{state.equip[s.id]=makeGearItem(set.id,s.id,tier,rarity,enh,myth);});
+          toast(`${set.emoji} ${set.name} — полный`);
+        }
+      });
+
+      if(cmd==='strip-all'){SLOTS.forEach(s=>{const it=state.equip[s.id];if(it){if(state.inventory.length<state.bagMax)state.inventory.push(it);delete state.equip[s.id];}});toast('Снято');}
+      if(cmd==='clear-inv'){state.inventory=[];toast('Очищено');}
+      if(cmd==='fill-inv'){const count=state.bagMax-state.inventory.length;for(let i=0;i<count;i++){const set=GEAR_SETS[Math.floor(Math.random()*GEAR_SETS.length)];const slot=SLOTS[Math.floor(Math.random()*SLOTS.length)];const rarity=RARITIES[Math.floor(Math.random()*RARITIES.length)].key;state.inventory.push(makeGearItem(set.id,slot.id,6,rarity,Math.floor(Math.random()*6),Math.floor(Math.random()*6)));}toast(`+${count}`);}
+
+      if(cmd==='vip-365'){state.vipUntil=Math.max(state.vipUntil||0,Date.now())+365*86400000;toast('VIP 365д');}
+      if(cmd==='donor-on'){state.isDonor=true;toast('Донор ON');}
+      if(cmd==='donor-off'){state.isDonor=false;toast('Донор OFF');}
+
+      if(cmd==='god-all'){
+        state.silver=999999999;state.gold=999999999;state.forgeStones=999999;
+        state.lvl=100;state.bagMax=500;state.isDonor=true;
+        state.vipUntil=Date.now()+365*86400000;
+        MATERIALS.forEach(m=>{state.materials[m.id]=999999;});
+        ['str','agi','int','vit','ins'].forEach(s=>{state.train[s]=9999;});
+        PETS.forEach(p=>{state.petsOwned[p.id]=p.maxLv||25;});
+        state.activePet=PETS[0].id;
+        state.clan.rankId='jarl';state.clan.contrib=99999;
+        state.ting.rating=3000;state.ting.wins=999;
+        state.arenaKings={entries:50,wins:50,titleUntil:Date.now()+365*86400000};
+        const best=GEAR_SETS.find(s=>s.id==='aesir')||GEAR_SETS[GEAR_SETS.length-1];
+        SLOTS.forEach(s=>{state.equip[s.id]=makeGearItem(best.id,s.id,6,'sovereign',10,5);});
+        toast('🔱 GOD MODE!');
+      }
+
+      if(cmd==='reset-all'){if(!confirm('Сбросить ВСЁ?'))return;localStorage.removeItem('vgame');location.reload();return;}
+
+      if(cmd==='export-json'){
+        const json=JSON.stringify(state,null,2);
+        navigator.clipboard.writeText(json).then(()=>toast('Скопировано')).catch(()=>{document.getElementById('ow-import-json').value=json;toast('В поле');});
+        return;
+      }
+      if(cmd==='import-json'){
+        const txt=document.getElementById('ow-import-json').value.trim();
+        if(!txt){toast('Пусто');return;}
+        try{Object.assign(state,JSON.parse(txt));save();toast('Импорт OK');setTimeout(()=>location.reload(),500);}catch(e){toast('Ошибка: '+e.message);}
+        return;
+      }
+
+      renderTop();save();renderOwnerPanel();
+    };
+  });
+}
+
+/* ===================== CRAFT MODAL ===================== */
+function openCraft(setId,slot,tier){
+  const matCost={iron:5+tier*3,runic:tier>=3?2+tier:0,saga:tier>=5?tier:0};
+  const canCraft=MATERIALS.every(m=>(state.materials[m.id]||0)>=(matCost[m.id]||0));
+  const modal=document.createElement('div');
+  modal.className='modal-overlay';
+  modal.innerHTML=`<div class="modal-box">
+    <h3>Крафт</h3>
+    <div class="small" style="margin-bottom:8px">${setId} • ${slot} • T${tier}</div>
+    <div class="small">Цена: ${MATERIALS.map(m=>`${m.icon}${matCost[m.id]||0}`).join(' ')}</div>
+    <div class="small">Есть: ${MATERIALS.map(m=>`${m.icon}${state.materials[m.id]||0}`).join(' ')}</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn gold" id="do-craft" ${canCraft?'':'disabled'}>Крафт</button>
+      <button class="btn" id="close-craft">Закрыть</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  document.getElementById('close-craft').onclick=()=>modal.remove();
+  document.getElementById('do-craft').onclick=()=>{
+    MATERIALS.forEach(m=>{state.materials[m.id]=(state.materials[m.id]||0)-(matCost[m.id]||0);});
+    const it=makeGearItem(setId,slot,tier,'forged',0,0);
+    if(state.inventory.length>=state.bagMax){toast('Полон');modal.remove();return;}
+    state.inventory.push(it);toast('Скрафчено!');renderTop();modal.remove();
+    if(currentView==='gear')renderView('gear');
+  };
+}
+
+/* ===================== BATTLE ===================== */
+function startBattle(enemy,mode,silent){
+  const st=statTotal(mode);const d=derived(st,mode);
+  const myPow=d.dmg;const ePow=enemy.p||Math.round(myPow*0.95);
+  const chance=0.5+(myPow-ePow)/(myPow+ePow)*0.45;
+  const win=Math.random()<Math.max(0.08,Math.min(0.95,chance));
+
+  if(win){
+    const silverR=Math.round(40+Math.random()*60+state.lvl*3);
+    const xpR=Math.round(12+Math.random()*18+state.lvl*1.5);
+    state.silver+=silverR;state.xp+=xpR;
+    if(state.xp>=state.lvl*100){state.xp-=state.lvl*100;state.lvl++;}
+    if(Math.random()<0.32){
+      const set=GEAR_SETS[Math.floor(Math.random()*GEAR_SETS.length)];
+      const slot=SLOTS[Math.floor(Math.random()*SLOTS.length)];
+      const tier=Math.min(6,Math.max(1,Math.floor(state.lvl/5)+1));
+      const rIdx=Math.random()<0.05?3:Math.random()<0.15?2:Math.random()<0.4?1:0;
+      const it=makeGearItem(set.id,slot.id,tier,RARITIES[rIdx].key,0,0);
+      if(state.inventory.length<state.bagMax){state.inventory.push(it);if(!silent)toast(`Дроп: ${it.setEmoji} ${it.name}`);}
+    }
+    if(Math.random()<0.12)state.forgeStones+=1+Math.floor(Math.random()*3);
+    if(mode==='pve'){
+      state.materials.iron=(state.materials.iron||0)+1+Math.floor(Math.random()*3);
+      if(Math.random()<0.3)state.materials.runic=(state.materials.runic||0)+1;
+      if(Math.random()<0.06)state.materials.saga=(state.materials.saga||0)+1;
+      if(Math.random()<0.015)state.materials.mythril=(state.materials.mythril||0)+1;
+    }
+    if(!silent)toast(`✅ Победа! +${silverR}🪙`);
+    if(tg&&!silent){try{tg.HapticFeedback.notificationOccurred('success');}catch(e){}}
+  } else {
+    state.silver+=Math.round(8+Math.random()*12);state.xp+=Math.round(3+Math.random()*5);
+    if(!silent)toast(`❌ Поражение`);
+    if(tg&&!silent){try{tg.HapticFeedback.notificationOccurred('error');}catch(e){}}
+  }
+  renderTop();save();
+}
+
+/* ===================== TOAST ===================== */
+function toast(msg){
+  let box=document.getElementById('toast-box');
+  if(!box){box=document.createElement('div');box.id='toast-box';box.style.cssText='position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none';document.body.appendChild(box);}
+  const t=document.createElement('div');
+  t.style.cssText='background:#1a2236ee;color:#e4d9c5;padding:6px 16px;border-radius:8px;font-size:13px;border:1px solid #33405a;animation:fadeUp .3s ease';
+  t.textContent=msg;box.appendChild(t);setTimeout(()=>t.remove(),2400);
+}
+
+/* ===================== INIT ===================== */
+renderTop();
+renderView(currentView);
+save();
+</script>
+</body>
+</html>
